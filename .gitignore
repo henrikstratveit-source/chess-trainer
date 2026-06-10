@@ -1,0 +1,11 @@
+# Local build tooling, docs and artifacts — NOT part of the deployed web app.
+# The repo only carries what the browser needs (html/css/js/data/icons).
+engine/
+*.ps1
+*.md
+*.log
+*.txt
+analysis-*.json
+deepen-proposals.*
+_*.png
+_*.html

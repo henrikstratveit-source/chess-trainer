@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Trainer</title>
+
+  <!-- PWA: installable from the browser menu ("Add to Home Screen") when served
+       over https (GitHub Pages); sw.js makes it work offline after first load. -->
+  <meta name="theme-color" content="#0b0e17" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Theme bootstrap: runs BEFORE the stylesheet so there's no flash of the
+       wrong theme. Dark is the default; the choice persists in localStorage. -->
+  <script>
+    (function () {
+      var theme = "dark";
+      try { theme = localStorage.getItem("trainer-theme") || "dark"; } catch (e) { /* ignore */ }
+      document.documentElement.setAttribute("data-theme", theme);
+      document.addEventListener("DOMContentLoaded", function () {
+        var btn = document.getElementById("btn-theme");
+        if (!btn) return;
+        function paint() {
+          var dark = document.documentElement.getAttribute("data-theme") === "dark";
+          btn.textContent = dark ? "☀" : "☾";
+          btn.title = dark ? "Switch to light theme" : "Switch to dark theme";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "#0b0e17" : "#eef1f8");
+        }
+        btn.addEventListener("click", function () {
+          var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try { localStorage.setItem("trainer-theme", next); } catch (e) { /* ignore */ }
+          paint();
+        });
+        paint();
+      });
+
+      // Offline support — only meaningful when hosted (https); no-op from file://.
+      if ("serviceWorker" in navigator && location.protocol === "https:") {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () { /* best-effort */ });
+        });
+      }
+    })();
+  </script>
+
+  <!--
+    Library versions (to bump, change them here AND in the inline module below):
+      cm-chessboard 8.12.11  — board UI, drag & drop, markers, promotion dialog
+      chess.js      1.4.0     — move legality / validation
+
+    WHY THE STRUCTURE LOOKS LIKE THIS:
+    This app is opened straight from disk (file://). Chrome refuses to load LOCAL
+    .js files as ES modules (CORS), and cm-chessboard/chess.js are ES-module-only.
+    The trick: an INLINE <script type="module"> may import from an https CDN even
+    on a file:// page. So the only module code lives below — it imports the
+    libraries, puts them on window.ChessLib, and fires "chesslibs-ready".
+    Everything else (lines.js data, app.js) is a plain classic <script>, which
+    loads fine from file://.
+    => First load needs an internet connection (libraries come from jsDelivr).
+  -->
+
+  <!-- cm-chessboard stylesheets: board + the two extensions we use -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.12.11/assets/chessboard.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.12.11/assets/extensions/markers/markers.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cm-chessboard@8.12.11/assets/extensions/promotion-dialog/promotion-dialog.css" />
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Bridge module: load ESM libraries from the CDN, expose them to classic scripts -->
+  <script type="module">
+    (async () => {
+      const CMC = "https://cdn.jsdelivr.net/npm/cm-chessboard@8.12.11";
+      try {
+        const [cb, mk, pd, cj] = await Promise.all([
+          import(`${CMC}/src/Chessboard.js`),
+          import(`${CMC}/src/extensions/markers/Markers.js`),
+          import(`${CMC}/src/extensions/promotion-dialog/PromotionDialog.js`),
+          import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm"),
+        ]);
+
+        const Chess = cj.Chess || (cj.default && cj.default.Chess) || cj.default;
+        if (typeof Chess !== "function") throw new Error("chess.js: Chess export not found");
+
+        window.ChessLib = {
+          version: "cm-chessboard 8.12.11 / chess.js 1.4.0",
+          assetsUrl: `${CMC}/assets/`,
+          Chess,
+          Chessboard: cb.Chessboard,
+          COLOR: cb.COLOR,
+          INPUT_EVENT_TYPE: cb.INPUT_EVENT_TYPE,
+          BORDER_TYPE: cb.BORDER_TYPE,
+          FEN: cb.FEN,
+          Markers: mk.Markers,
+          MARKER_TYPE: mk.MARKER_TYPE,
+          PromotionDialog: pd.PromotionDialog,
+          PROMOTION_DIALOG_RESULT_TYPE: pd.PROMOTION_DIALOG_RESULT_TYPE,
+        };
+        console.log("[trainer] libraries loaded:", window.ChessLib.version);
+        window.dispatchEvent(new Event("chesslibs-ready"));
+      } catch (err) {
+        console.error("[trainer] failed to load chess libraries from CDN:", err);
+        window.__chessLibError = err;
+        window.dispatchEvent(new CustomEvent("chesslibs-error", { detail: err }));
+      }
+    })();
+  </script>
+
+  <!-- Data + app logic (classic scripts — load fine from file://). These MUST come before app.js. -->
+  <script defer src="storage.js"></script>
+  <script defer src="lines.js"></script>
+  <script defer src="puzzles.js"></script>
+  <script defer src="my-mistakes.js"></script>
+  <script defer src="line-evals.js"></script>
+  <script defer src="blunder-drills.js"></script>
+  <script defer src="model-games.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark">♞</span>
+        <div class="brand-text">
+          <h1>Chess Trainer</h1>
+          <p class="subtitle">Ruy Lopez · Accelerated Dragon · King's Indian</p>
+        </div>
+      </div>
+
+      <nav class="modes" role="tablist">
+        <button id="tab-today" type="button" class="tab" role="tab">Today</button>
+        <button id="tab-play" type="button" class="tab active" role="tab">Play</button>
+        <button id="tab-drill" type="button" class="tab" role="tab">Drills</button>
+        <button id="tab-tactics" type="button" class="tab" role="tab">Tactics</button>
+        <button id="tab-mistakes" type="button" class="tab" role="tab">Mistakes</button>
+        <button id="tab-reflex" type="button" class="tab" role="tab">Reflex</button>
+        <button id="tab-games" type="button" class="tab" role="tab">Games</button>
+        <button id="tab-stats" type="button" class="tab" role="tab">Stats</button>
+      </nav>
+
+      <button id="btn-theme" type="button" class="icon-btn" aria-label="Toggle theme">☀</button>
+    </div>
+  </header>
+
+  <!-- Guided-session progress strip: sticky and visible on every tab while a session runs -->
+  <div id="session-bar" class="session-bar hidden">
+    <div class="session-inner">
+      <div class="session-info">
+        <span id="session-progress" class="session-progress">Session</span>
+        <span id="session-dots" class="session-dots" aria-hidden="true"></span>
+      </div>
+      <div class="session-actions">
+        <button id="btn-session-skip" type="button" class="btn ghost">Skip</button>
+        <button id="btn-session-next" type="button" class="btn primary" disabled>Next ▸</button>
+        <button id="btn-session-end" type="button" class="btn ghost" title="End session">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="layout">
+    <section class="board-column">
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+        <div id="loading" class="board-overlay">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Loading board…</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <!-- ===== TODAY (guided daily session) ===== -->
+      <div id="panel-today" class="mode-panel hidden">
+        <div id="today-dash" class="stats-dash"></div>
+        <div class="controls">
+          <button id="btn-session-start" type="button" class="btn primary">Start today's session</button>
+        </div>
+      </div>
+
+      <!-- ===== FREE PLAY ===== -->
+      <div id="panel-play" class="mode-panel">
+        <div class="status-card">
+          <div id="turn" class="turn">White to move</div>
+          <div id="state" class="state">&nbsp;</div>
+        </div>
+        <div class="controls">
+          <button id="btn-new" type="button" class="btn primary">New game</button>
+          <button id="btn-undo" type="button" class="btn">Undo</button>
+          <button id="btn-flip" type="button" class="btn">Flip</button>
+          <button id="btn-fen" type="button" class="btn ghost">Copy FEN</button>
+        </div>
+      </div>
+
+      <!-- ===== DRILLS ===== -->
+      <div id="panel-drill" class="mode-panel hidden">
+        <label class="sel">
+          <span>Opening</span>
+          <select id="drill-opening"></select>
+        </label>
+        <div id="drill-line" class="drill-line">Ruy Lopez</div>
+        <div id="drill-prompt" class="drill-prompt">Press “New line” to start drilling.</div>
+        <div id="drill-feedback" class="feedback empty"></div>
+        <div class="controls">
+          <button id="btn-drill-new" type="button" class="btn primary">New line</button>
+          <button id="btn-hint" type="button" class="btn">Hint</button>
+          <button id="btn-show" type="button" class="btn ghost">Show move</button>
+        </div>
+        <div id="drill-plan" class="plan-card hidden"></div>
+      </div>
+
+      <!-- ===== TACTICS ===== -->
+      <div id="panel-tactics" class="mode-panel hidden">
+        <label class="sel">
+          <span>Puzzles from</span>
+          <select id="tactics-filter"></select>
+        </label>
+        <div id="tactics-line" class="drill-line">Tactics</div>
+        <div id="tactics-prompt" class="drill-prompt">Press “New puzzle” to start.</div>
+        <div id="tactics-feedback" class="feedback empty"></div>
+        <div class="controls">
+          <button id="btn-tactics-next" type="button" class="btn primary">New puzzle</button>
+          <button id="btn-tactics-hint" type="button" class="btn">Hint</button>
+          <button id="btn-tactics-solution" type="button" class="btn ghost">Show solution</button>
+        </div>
+        <div id="tactics-review" class="review hidden">
+          <button id="btn-rev-prev" type="button" class="btn rev" aria-label="Previous move">◀</button>
+          <span id="review-label" class="review-label">—</span>
+          <button id="btn-rev-next" type="button" class="btn rev" aria-label="Next move">▶</button>
+        </div>
+      </div>
+
+      <!-- ===== MY MISTAKES (from your own chess.com games) ===== -->
+      <div id="panel-mistakes" class="mode-panel hidden">
+        <label class="sel">
+          <span>From opening</span>
+          <select id="mistakes-filter"></select>
+        </label>
+        <div id="mistakes-line" class="drill-line">My Mistakes</div>
+        <div id="mistakes-prompt" class="drill-prompt">Press “Next mistake” to start.</div>
+        <div id="mistakes-feedback" class="feedback empty"></div>
+        <div class="controls">
+          <button id="btn-mistakes-next" type="button" class="btn primary">Next mistake</button>
+          <button id="btn-mistakes-hint" type="button" class="btn">Hint</button>
+          <button id="btn-mistakes-solution" type="button" class="btn ghost">Show solution</button>
+        </div>
+      </div>
+
+      <!-- ===== REFLEX (blunder-check: spot the one-move shot, fast) ===== -->
+      <div id="panel-reflex" class="mode-panel hidden">
+        <label class="sel">
+          <span>From opening</span>
+          <select id="reflex-filter"></select>
+        </label>
+        <div id="reflex-line" class="drill-line">Blunder Check</div>
+        <div id="reflex-prompt" class="drill-prompt">Press “Next” to start.</div>
+        <div id="reflex-feedback" class="feedback empty"></div>
+        <div class="controls">
+          <button id="btn-reflex-next" type="button" class="btn primary">Next</button>
+          <button id="btn-reflex-hint" type="button" class="btn">Hint</button>
+          <button id="btn-reflex-solution" type="button" class="btn ghost">Show solution</button>
+        </div>
+      </div>
+
+      <!-- ===== GAMES (model games: guess the master's move) ===== -->
+      <div id="panel-games" class="mode-panel hidden">
+        <label class="sel">
+          <span>Model game</span>
+          <select id="games-pick"></select>
+        </label>
+        <div id="games-line" class="drill-line">Model Games</div>
+        <div id="games-prompt" class="drill-prompt">Pick a game to start.</div>
+        <div id="games-feedback" class="feedback empty"></div>
+        <div class="controls">
+          <button id="btn-games-restart" type="button" class="btn primary">Restart game</button>
+          <button id="btn-games-hint" type="button" class="btn">Hint</button>
+          <button id="btn-games-show" type="button" class="btn ghost">Show move</button>
+        </div>
+      </div>
+
+      <!-- ===== STATS (dashboard) ===== -->
+      <div id="panel-stats" class="mode-panel hidden">
+        <div id="stats-dash" class="stats-dash"></div>
+        <button id="btn-stats-reset" type="button" class="btn ghost dash-reset">Reset stats</button>
+      </div>
+
+      <!-- ===== SHARED (hidden on the Today / Stats tabs) ===== -->
+      <div id="shared-block">
+        <div id="stats-strip" class="stats-strip"></div>
+
+        <div class="moves-card">
+          <div class="moves-label">Moves</div>
+          <div id="moves" class="moves">No moves yet.</div>
+        </div>
+      </div>
+
+      <details class="about">
+        <summary>About this trainer</summary>
+        <p>
+          A drill app for my personal repertoire — the <strong>Ruy Lopez</strong>
+          (White), the <strong>Accelerated Dragon</strong> and the
+          <strong>King's Indian</strong> (Black) — plus tactics and games from
+          those openings.
+        </p>
+        <p>
+          <strong>Today</strong> runs a guided daily session mixing everything below.
+          <strong>Play</strong> is a free, legal board.
+          <strong>Drills</strong> walk the repertoire move by move — the opponent
+          answers automatically and you find the right move.
+          <strong>Tactics</strong> are real Lichess puzzles from these openings.
+          <strong>Mistakes</strong> replays positions where I went wrong in my own
+          chess.com games. <strong>Reflex</strong> is fast spot-the-shot training
+          from those same games. <strong>Games</strong> is guess-the-move through
+          real strong games. <strong>Stats</strong> tracks streaks, accuracy and
+          weak spots.
+        </p>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <div class="shortcuts">
+      <kbd>N</kbd> new / next &nbsp;·&nbsp; <kbd>H</kbd> hint &nbsp;·&nbsp; <kbd>←</kbd><kbd>→</kbd> review tactics
+    </div>
+    <span>Built on chess.js + cm-chessboard, loaded from CDN.</span>
+  </footer>
+</body>
+</html>
