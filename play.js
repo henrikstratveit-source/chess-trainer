@@ -581,6 +581,7 @@
     side($("re-side"), g.color);
 
     const flaw = current(), f = flaw >= 0 ? g.rev.bad[flaw] : null, sum = ended();
+    const own = sum && g.rev ? Coach.count(g) : { big: 0, small: 0 }, made = own.big + own.small;
     if (f && !b) { rb.mark([[e.to, "bad"]]); rb.badge(e.to, "bad"); }
     $("re-ask").innerHTML = f ? "Trekk " + rv.log[f.i].no + ": " + move(f.san)
       : sum ? N.esc(title(g)) : e ? (e.color === g.color ? "Du" : cap(N.esc(foe(g)))) + " spilte " + move(e.san) : "Startstillingen";
@@ -603,9 +604,8 @@
         '<p class="links"><button type="button" class="link" data-show="bad">' + icon("play") + (rv.demo === "bad" ? "Stopp" : "Vis feilen") + "</button>" +
         '<button type="button" class="link" data-show="best">' + icon("play") + (rv.demo === "best" ? "Stopp" : "Vis det beste") + "</button></p>";
     } else if (sum && g.rev) {
-      const s = g.rev.sum;
       say($("re-say"), "info", "Nøyaktighet " + pct(g, 0), (g.src === "s" ? cap(foe(g)) : N.esc(g.opp)) + " hadde " + pct(g, 1) + ". " +
-        (s.b[0] + s.m[0] ? "Du gjorde " + [s.b[0] ? A.plural(s.b[0], "stor feil", "store feil") : "", s.m[0] ? A.plural(s.m[0], "mindre", "mindre") : ""].filter(Boolean).join(" og ") + "." : "Du gjorde ingen store feil."),
+        (made ? "Du gjorde " + [own.big ? A.plural(own.big, "stor feil", "store feil") : "", own.small ? own.small + (own.big ? " mindre" : " mindre feil") : ""].filter(Boolean).join(" og ") + "." : "Du gjorde ingen store feil."),
         g.acc ? '<span class="was">fra chess.com</span>' : "");
       more = '<p class="links">' + (/^https:\/\/www\.chess\.com\//.test(g.url) ? '<a class="link" href="' + N.esc(g.url) + '" target="_blank" rel="noopener">Åpne på chess.com' + icon("out") + "</a>" : "") +
         '<button type="button" class="link" data-show="remove">Slett partiet</button></p>';
@@ -618,7 +618,7 @@
 
     const learn = toLearn(g).length, more1 = nextSpot() >= 0;
     $("re-next").hidden = !more1;
-    $("re-next").firstChild.textContent = sum ? (n === 1 ? "Se feilen" : "Se de " + n + " viktigste feilene") : "Neste feil";
+    $("re-next").firstChild.textContent = sum ? (n === 1 ? "Se feilen" : "Se de " + n + (made > n ? " viktigste" : "") + " feilene") : "Neste feil";
     $("re-train").hidden = more1 || !learn;
     $("re-train").firstChild.textContent = learn === 1 ? "Øv på feilen" : "Øv på feilene";
     $("re-prev").hidden = !n || sum;

@@ -293,10 +293,32 @@
   // o: { rank, tag, progress(0..1) }
   // -> { ev, acc, sum, bad } or null if it was called off.
   //    ev    the evaluation after 0, 1, 2 ... moves, for you, in centipawns; a mate counts as 10000 minus the moves to it
-  //    acc   [you, them]; sum: { b, m, i } big mistakes, mistakes, inaccuracies as [you, them]
+  //    acc   [you, them]; sum: { b, m, i } big mistakes, mistakes, inaccuracies as [you, them], after the quick look only
   //    bad   your turning points: { i, fen, uci, san, best, bestSan, also, pv, re, cp0, cp1, mate0, mate1, kind, idea }
   //          kind as in why(), or "miss" when the point is what you did not take
-  const BIG = 15, PLAIN = 10, SMALL = 5;
+  const BIG = 15, PLAIN = 10, SMALL = 5, LOOKS = 7, KEEP = 5;
+
+  // Your moves that seem to have given something away, worst first
+  function suspects(ev, first, me) {
+    const out = [];
+    for (let i = first === me ? 0 : 1; i < ev.length - 1; i += 2) {
+      const drop = chance(ev[i]) - chance(ev[i + 1]);
+      if (drop >= PLAIN - 2) out.push({ i: i, drop: drop });
+    }
+    return out.sort(function (a, b) { return b.drop - a.drop; });
+  }
+
+  // Your mistakes in a reviewed game -> { big, small }. Where a move got the longer look, that is the one that counts.
+  function count(g) {
+    const n = { big: 0, small: 0 }, bad = g.rev.bad, all = suspects(g.rev.ev, (g.fen || START).split(" ")[1], g.color);
+    const add = function (drop) { if (drop >= BIG) n.big++; else if (drop >= PLAIN) n.small++; };
+    bad.forEach(function (b) { add(chance(b.cp0) - chance(b.cp1)); });
+    let looks = LOOKS;                          // it ends sooner when enough of them are found
+    if (bad.length === KEEP) for (looks = all.length; looks && !bad.some(function (b) { return b.i === all[looks - 1].i; });) looks--;
+    all.slice(looks).forEach(function (s) { add(s.drop); });
+    return n;
+  }
+
   async function review(look, g, o) {
     o = o || {};
     const c = new Chess(g.fen || START), line = [], first = c.turn(), base = { rank: o.rank || 0, tag: o.tag };
@@ -315,15 +337,15 @@
       at.push(r.lines[0].cp * ((i % 2 === 0) === (first === "w") ? 1 : -1));       // for white
       if (o.progress) o.progress(.8 * (i + 1) / (n + 1));
     }
-    const curve = at.map(chance), sum = { b: [0, 0], m: [0, 0], i: [0, 0] }, maybe = [];
+    const me = g.color, sign = me === "w" ? 1 : -1, curve = at.map(chance), sum = { b: [0, 0], m: [0, 0], i: [0, 0] };
+    const ev = at.map(function (cp) { return sign * (Math.abs(cp) >= 9000 ? cp : Math.max(-1500, Math.min(1500, cp))); });
     line.forEach(function (m, i) {
       const drop = m.color === "w" ? curve[i] - curve[i + 1] : curve[i + 1] - curve[i], who = m.color === g.color ? 0 : 1;
       if (drop >= BIG) sum.b[who]++; else if (drop >= PLAIN) sum.m[who]++; else if (drop >= SMALL) sum.i[who]++;
-      if (!who && drop >= PLAIN - 2) maybe.push({ i: i, drop: drop });
     });
     // A second, longer look at the moments that seem to matter, worst first.
-    const bad = [], worst = maybe.sort(function (a, b) { return b.drop - a.drop; }).slice(0, 7);
-    for (let k = 0; k < worst.length && bad.length < 5; k++) {
+    const bad = [], worst = suspects(ev, first, me).slice(0, LOOKS);
+    for (let k = 0; k < worst.length && bad.length < KEEP; k++) {
       const m = line[worst[k].i], uci = m.from + m.to + (m.promotion || "");
       const b = await view(m.before, { depth: 16, lines: 4, ms: 1500 }), a = b && await view(m.after, { depth: 15, ms: 1200 });
       if (!b || !a) return null;
@@ -342,11 +364,8 @@
       });
     }
     bad.sort(function (a, b) { return a.i - b.i; });
-    const acc = accuracy(at, first, line.map(function (m) { return only(m.before); })), me = g.color, sign = me === "w" ? 1 : -1;
-    return {
-      ev: at.map(function (cp) { return sign * (Math.abs(cp) >= 9000 ? cp : Math.max(-1500, Math.min(1500, cp))); }),
-      acc: [acc[me], acc[other(me)]], sum: sum, bad: bad, v: 2,
-    };
+    const acc = accuracy(at, first, line.map(function (m) { return only(m.before); }));
+    return { ev: ev, acc: [acc[me], acc[other(me)]], sum: sum, bad: bad, v: 2 };
   }
 
   // ==================== openings by name ====================
@@ -375,6 +394,6 @@
 
   window.Coach = {
     LEVELS: LEVELS, reply: reply, chance: chance, why: why, point: point, compare: compare, review: review,
-    accuracy: accuracy, rate: rate, opening: opening, line: follow, sans: sans, START: START,
+    count: count, accuracy: accuracy, rate: rate, opening: opening, line: follow, sans: sans, START: START,
   };
 })();
