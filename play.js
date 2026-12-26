@@ -153,8 +153,9 @@
     $("cc-on").hidden = !$("cc-form").hidden;
     if (user) $("cc-who").textContent = user.name;
     $("cc-get").disabled = $("cc-go").disabled = fetching;
-    const busy = Games.busy && Games.list.some(function (g) { return g.src === "c" && !g.rev; });
-    say($("cc-note"), note ? note.tone : null, note ? note.title : "", note ? note.text + (busy ? " Appen må være åpen imens." : "") : "");
+    const busy = note && note.tone !== "bad" && !fetching && Games.busy && Games.list.some(function (g) { return g.src === "c" && !g.rev; });
+    say($("cc-note"), note ? note.tone : null, note ? note.title : "", !note ? "" : !busy ? note.text
+      : (note.text || "Stockfish ser fortsatt gjennom de forrige.") + " Appen må være åpen imens.");
   }
   async function fetchGames(name, quiet) {
     if (fetching) return;

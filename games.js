@@ -95,7 +95,7 @@
     const stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 20000);
     let r;
     try { r = await fetch(url, { cache: "no-cache", signal: stop.signal }); } catch (e) {
-      throw new Error("Fikk ikke kontakt med chess.com. Sjekk nettet og prøv igjen.");
+      throw new Error("Fikk ikke kontakt med chess.com" + (navigator.onLine === false ? ". Du er uten nett akkurat nå." : " akkurat nå. Prøv igjen om litt."));
     } finally { clearTimeout(timer); }
     if (r.status === 404) throw new Error("Fant ingen «" + name + "» på chess.com. Sjekk at navnet er riktig skrevet.");
     if (!r.ok) throw new Error("chess.com svarer ikke som det skal akkurat nå. Prøv igjen om litt.");
