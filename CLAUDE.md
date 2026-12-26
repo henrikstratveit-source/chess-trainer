@@ -34,6 +34,8 @@ bare dit og ikke helt tilbake, bruk samme oppskrift med den.
   blande gamle og nye filer.
 - Prøv det i mobil- og PC-størrelse, lyst og mørkt: løs en oppgave av hver type på brettet, spill noen
   trekk mot Stockfish, og åpne siden på nytt uten nett.
+- Henting fra chess.com prøves med eksempelspilleren deres, `erik`, aldri med brukerens navn. Automatiske
+  forespørsler slipper bare gjennom når de sier hva de er i User-Agent; en vanlig testnettleser stoppes.
 
 ## Filene
 
