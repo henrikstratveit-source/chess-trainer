@@ -3,7 +3,8 @@
 /*
  * app.js — the screens and the trainer.
  *
- * Four places (I dag, Tren, Spill, Fremgang) plus the trainer they all lead to.
+ * Four places (I dag, Tren, Spill, Fremgang) plus the trainer they all lead to. Everything under
+ * Spill is in play.js, which gets its tools from window.App below and starts the app.
  * Every exercise, whatever its kind, becomes the same thing: a start position and a
  * list of plies, each played either by the user ("mine") or by the opponent. One
  * runner plays them all; only the texts differ per kind.
@@ -12,6 +13,7 @@
  *   d     d:<opening>:<moves>    lines.js           drill      a repertoire line
  *   t     t:<id>                 puzzles.js         tactics    a Lichess puzzle
  *   m     m:<id>                 my-mistakes.js     mistakes   a slip from your own games
+ *                                and games.js                  (the ids there: <game>-<ply>)
  *   b     b:<id>                 blunder-drills.js  reflex     a one-move shot, on the clock
  *   g     (none)                 model-games.js     games      guess the master's move
  *   p     p:<opening>:<moves>    lines.js           (none)     the plan quiz after a line
@@ -22,6 +24,7 @@
 (function () {
   const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const P = window.Progress, N = window.Norsk, Chess = window.Chess, Board = window.Board;
+  const Engine = window.Engine, Coach = window.Coach, Games = window.Games;
   const REP = window.REPERTOIRE || {};
   const GAMES = window.MODEL_GAMES || [];
 
@@ -34,6 +37,7 @@
   };
 
   // ---------- small helpers ----------
+  const uciOf = function (m) { return m.from + m.to + (m.promotion || ""); };
   const $ = function (id) { return document.getElementById(id); };
   const icon = function (name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; };
   const move = N.text;
@@ -106,6 +110,25 @@
     });
   });
 
+  // Your turning points from games.js come and go with the games.
+  let settled = false;                  // true once those from last time are in
+  function ownMistakes() {
+    const had = new Set();
+    items.forEach(function (it, key) { if (it.src && it.src.game) { had.add(key); items.delete(key); } });
+    let fresh = false;
+    const old = new Set((window.MY_MISTAKES || []).map(function (m) { return m.fen; }));     // the same games, gone through on a PC
+    Games.mistakes().forEach(function (src) {
+      if (old.has(src.fen)) return;
+      const key = "m:" + src.id;
+      if (!had.has(key)) fresh = true;
+      items.set(key, { key: key, kind: "m", opening: src.opening, src: src });
+    });
+    faces.clear();
+    // New ones go into today's session, unless it has begun.
+    if (settled && fresh && !(round && round.type === "session") && !tally(today().results).done) session = newSession();
+    settled = true;
+  }
+
   function item(key) { return items.get(key.replace(/^p:/, "d:")); }   // a plan quiz lives on its line
 
   function pool(kind, op) {
@@ -115,6 +138,8 @@
     });
     return out;
   }
+
+  function place(it) { return it.opening ? opening(it.opening) : it.src.name; }     // "Spansk"
 
   function branch(path) {               // the deepest named move: "Berlinerforsvaret"
     let name = "";
@@ -203,7 +228,7 @@
     if (key[0] === "p") return { title: "Planen i " + branch(it.path), sub: opening(it.opening) };
     if (it.kind === "d") return { title: branch(it.path), sub: opening(it.opening) };
     if (it.kind === "t") return { title: "Taktikk, nivå " + s.rating, sub: opening(it.opening) };
-    if (it.kind === "m") return { title: "Du spilte " + s.playedSan, sub: opening(it.opening) + ", trekk " + s.moveNo };
+    if (it.kind === "m") return { title: "Du spilte " + s.playedSan, sub: place(it) + ", trekk " + s.moveNo };
     return { title: "Refleks", sub: opening(it.opening) + ", trekk " + s.moveNo };
   }
 
@@ -227,7 +252,10 @@
 
   function newSession() {
     const picked = {}, keys = [];
-    Object.keys(QUOTA).forEach(function (k) { picked[k] = pickSome(pool(k), QUOTA[k]); });
+    Object.keys(QUOTA).forEach(function (k) {
+      const keys = pool(k), fresh = k === "m" ? keys.filter(function (x) { return item(x).src.game && level(x) === "new"; }).slice(0, 2) : [];
+      picked[k] = fresh.concat(pickSome(keys.filter(function (x) { return fresh.indexOf(x) < 0; }), QUOTA[k] - fresh.length));   // your latest games first
+    });
     while (Object.keys(picked).some(function (k) { return picked[k].length; })) {
       Object.keys(QUOTA).forEach(function (k) { if (picked[k].length) keys.push(picked[k].shift()); });
     }
@@ -238,9 +266,11 @@
 
   let session = read(SESSION);
   function today() {                    // the day's sheet: made on the first visit, kept until midnight
-    const ok = session && session.date === dateKey() && Array.isArray(session.keys) && session.keys.length &&
-      Array.isArray(session.results) && session.keys.every(function (k) { return items.has(k); });
-    if (!ok) session = newSession();
+    const s = session, ok = s && s.date === dateKey() && Array.isArray(s.keys) && Array.isArray(s.results);
+    if (ok) for (let i = s.keys.length - 1; i >= 0; i--) {                // a deleted game takes its exercises with it
+      if (!items.has(s.keys[i])) { s.keys.splice(i, 1); s.results.splice(i, 1); }
+    }
+    if (!ok || !s.keys.length) session = newSession();
     return session;
   }
   function tally(results) {
@@ -328,7 +358,7 @@
 
   const board = new Board($("board"), {
     canPick: function (sq) {
-      if (run.phase !== "ask" || run.view !== null) return false;
+      if (run.phase !== "ask" || run.view !== null || run.demo) return false;
       const p = run.game.get(sq);
       return !!p && p.color === run.ex.color;
     },
@@ -342,12 +372,14 @@
 
   function load() {
     tick++;
+    haltDemo();
+    Engine.drop("trainer");
     const ex = round.type === "game" ? gameExercise(round.game) : exercise(round.keys[round.i]);
     const mine = ex.plies.filter(function (p) { return p.mine; });
     Object.assign(run, {
       ex: ex, game: new Chess(ex.start), log: [], pos: 0, phase: "wait", want: null, view: null,
       failed: false, shown: false, recorded: false, hinted: false, hits: 0, tries: 0, branch: "",
-      begun: Date.now(), secs: 0, reading: false,
+      begun: Date.now(), secs: 0, reading: false, title: "", demo: null, demos: [],
     });
     // The move that goes on the score sheet: the point of a line, or the solution.
     run.mark = ex.kind === "d" ? mine[mine.length - 1].san
@@ -357,6 +389,7 @@
     say(null);
     more("");
     window.scrollTo(0, 0);
+    if (ex.kind !== "g") Engine.warm(); // it has something to say when a move is wrong
     step();
   }
 
@@ -406,15 +439,38 @@
   }
 
   function attempt(from, to, promotion) {
-    const w = run.want, kind = run.ex.kind;
-    const trial = new Chess(run.game.fen());
-    const tried = trial.move({ from: from, to: to, promotion: promotion });
+    const w = run.want, kind = run.ex.kind, s = run.ex.item && run.ex.item.src, fen = run.game.fen();
+    const trial = new Chess(fen), tried = trial.move({ from: from, to: to, promotion: promotion });
     let hit = from === w.from && to === w.to && promotion === w.promotion;
-    // Where the answer is mate, every mate is right.
-    if (!hit && kind !== "g" && /#$/.test(w.san) && trial.isCheckmate()) { hit = true; run.want = tried; }
-    P.recordMove(hit, run.ex.opening, KIND[kind].mode);
+    // Where the answer is mate, every mate is right; and some positions have more than one good move.
+    if (!hit && ((kind !== "g" && /#$/.test(w.san) && trial.isCheckmate()) || (s && s.also && s.also.indexOf(uciOf(tried)) >= 0))) {
+      hit = true;
+      accept(tried);
+    }
+    if (hit || !Engine.can || (kind !== "m" && kind !== "b") || tried.san === s.playedSan) { verdict(hit, tried); return; }
+    // One move to find: let the engine see it before it is turned down.
+    const at = tick;
+    board.hold(from, to);
+    run.phase = "wait";
+    paint();
+    within(1800, Coach.compare(Engine.look, fen, uciOf(tried), { tag: "trainer" })).then(function (r) {
+      if (at !== tick) return;
+      run.phase = "ask";
+      if (r && r.ok) accept(tried);
+      verdict(!!r && r.ok, tried, r);
+    });
+  }
+  function accept(m) {                  // this is the answer too
+    run.want = m;
+    run.mark = m.san;
+  }
+  function verdict(hit, tried, r) {
+    P.recordMove(hit, run.ex.opening, KIND[run.ex.kind].mode);
     run.tries++;
-    if (hit) right(); else wrong(tried);
+    if (hit) right(); else wrong(tried, r);
+  }
+  function within(ms, promise) {        // its answer, or null if it takes too long
+    return Promise.race([promise, new Promise(function (r) { setTimeout(r, ms, null); })]);
   }
 
   function right() {
@@ -425,6 +481,7 @@
     play(m);
     board.mark([[m.to, "ok"]]);
     board.badge(m.to, "ok");
+    more("");
     if (kind === "d") say("ok", move(m.san), move(ply.idea || ""));
     else if (kind === "g") say("ok", move(m.san), "Samme trekk som " + master() + ".");
     else if (run.pos < run.ex.plies.length) say("ok", "Riktig", "Motstanderen svarer. Finn neste trekk.");
@@ -433,40 +490,113 @@
     later(kind === "g" ? 250 : 350, step);
   }
 
-  function wrong(tried) {
-    const ex = run.ex, w = run.want, s = ex.item && ex.item.src;
+  function wrong(tried, r) {
+    const ex = run.ex, s = ex.item && ex.item.src, first = !run.failed;
     board.reject(tried.from, tried.to);
     if (ex.kind === "g") { reveal(tried); return; }
     run.failed = true;
+    more("");
     if (ex.kind === "d") {
-      judge(tried.san, w.san);
+      if (!judge(tried.san, run.want.san)) r = { ok: true };              // nothing to explain
       const at = run.pos;               // the text names the right move, so point it out on the board too
-      later(720, function () { if (run.pos === at && run.phase === "ask") board.mark([[w.from, "hint"], [w.to, "hint"]]); });
+      later(720, function () { if (run.pos === at && run.phase === "ask" && !run.demo) pointOut(); });
     } else if (ex.kind === "m" && tried.san === s.playedSan) {
-      say("bad", move(tried.san) + " var det du spilte i partiet", "Prøv noe annet.");
+      no(move(tried.san) + (first ? " var det du spilte i partiet" : " spilte du i partiet"), "Prøv noe annet.");
     } else if (ex.kind === "b") {
-      say("bad", "Ikke " + move(tried.san), "Se etter noe som står udekket, eller en sjakk som tvinger.");
+      no("Ikke " + move(tried.san), "Se etter noe som står udekket, eller en sjakk som tvinger.");
     } else {
-      say("bad", "Ikke " + move(tried.san), "Prøv igjen, eller be om et hint.");
+      no("Ikke " + move(tried.san), "Prøv igjen, eller be om et hint.");
     }
     paint();
+    explain(tried, r);
+  }
+  function no(title, body) { run.title = title; say("bad", title, body); }
+  function pointOut() { board.mark([[run.want.from, "hint"], [run.want.to, "hint"]]); }
+
+  // ---------- why ----------
+  // Once the engine has looked: what is wrong with the move you tried, in place of "try again".
+  function explain(tried, known) {
+    const fen = run.game.fen(), at = tick, pos = run.pos, n = run.tries;
+    (known ? Promise.resolve(known) : Coach.compare(Engine.look, fen, uciOf(tried), { tag: "trainer" })).then(function (r) {
+      if (!r || r.ok || at !== tick || pos !== run.pos || n !== run.tries || run.phase !== "ask") return;
+      const w = because(fen, uciOf(tried), r);
+      no(run.title, move(w.text) + (run.ex.kind === "d" ? " Spill <b>" + move(run.want.san) + "</b>." : ""));
+      more(demoButton(fen, w.line, "Vis på brettet"));
+    });
+  }
+  function because(fen, uci, r) {       // Coach.compare's answer, in words
+    return Coach.why({ fen: fen, move: uci, reply: r.reply, cp: r.cp, mate: r.mate, was: r.best.cp });
+  }
+  function reason(s) {                  // the same for the move you once played, when the exercise is over
+    const at = tick;
+    Coach.compare(Engine.look, s.fen, s.played, { tag: "trainer" }).then(function (r) {
+      if (!r || r.ok || at !== tick || !$("tr-why")) return;
+      const w = because(s.fen, s.played, r);
+      $("tr-why").innerHTML = "<p><b>Hvorfor ikke " + move(s.playedSan) + "?</b> " + move(w.text) + "</p>" + demoButton(s.fen, w.line, "Vis på brettet");
+    });
   }
 
+  // A button that plays a line out on the board, and then puts everything back.
+  function demoButton(fen, line, label) {
+    run.demos.push({ fen: fen, line: line });
+    return '<button type="button" class="link" data-demo="' + (run.demos.length - 1) + '">' + icon("play") + label + "</button>";
+  }
+  function startDemo(d) {
+    run.view = null;
+    run.demo = d;
+    d.stop = playOut(board, d.fen, d.line, endDemo);
+    paint();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function haltDemo() {
+    if (run.demo) run.demo.stop();
+    run.demo = null;
+  }
+  function endDemo() {
+    if (!run.demo) return;
+    haltDemo();
+    showPosition();
+    if (run.ex.kind === "d" && run.phase === "ask") pointOut();
+    paint();
+  }
+  function playOut(b, fen, line, done) {        // returns a function that stops it
+    let i = 0, timer = setTimeout(on, 550);
+    b.set(fen, { last: [], check: null });
+    function on() {
+      if (i >= line.length) { done(); return; }
+      const m = line[i++];
+      b.set(m.after, { last: [m.from, m.to], check: /[+#]$/.test(m.san) ? kingOf(m.after) : null });
+      timer = setTimeout(on, i < line.length ? 1000 : 2200);
+    }
+    return function () { clearTimeout(timer); };
+  }
+  $("tr-more").addEventListener("click", function (e) {
+    const b = e.target.closest("[data-demo]");
+    if (!b) return;
+    const d = run.demos[b.dataset.demo], on = run.demo !== d;
+    endDemo();
+    if (on) startDemo(d);
+  });
+  $("board").addEventListener("pointerdown", endDemo);
+
   // How good was your move, compared with the one in the repertoire? (Stockfish, line-evals.js)
+  // Says so, and returns true if it is bad enough to be worth explaining.
   function judge(tried, book) {
     const entry = (window.LINE_EVALS || {})[run.game.fen().split(" ").slice(0, 4).join(" ")];
     const mine = move(tried), want = "<b>" + move(book) + "</b>";
-    if (!entry) { say("bad", "Ikke " + mine, "Spill " + want + "."); return; }
+    if (!entry) { no("Ikke " + mine, "Spill " + want + "."); return true; }
     const alt = entry.alts.find(function (a) { return a.san === tried.replace(/[+#]/g, ""); });
     const lost = alt ? entry.book.cp - alt.cp : null, better = want + " (" + N.cp(entry.book.cp) + ").";
-    if (!alt) say("bad", "Ikke " + mine, "Det er ikke blant de beste trekkene her. Spill " + better);
+    if (!alt) no("Ikke " + mine, "Det er ikke blant de beste trekkene her. Spill " + better);
     else if (lost <= 20) say("info", mine + " går også", "Det er like bra (" + N.cp(alt.cp) + "), men du har valgt " + better);
     else if (lost <= 100) say("bad", mine + " er litt unøyaktig", "Det er spillbart (" + N.cp(alt.cp) + "), men bedre er " + better);
-    else say("bad", mine + " koster mye", "Da står du " + N.cp(alt.cp) + ". Spill " + better);
+    else no(mine + " koster mye", "Da står du " + N.cp(alt.cp) + ". Spill " + better);
+    return !alt || lost > 100;
   }
 
   function hint() {
     if (run.phase !== "ask" || run.view !== null) return;
+    endDemo();
     const p = run.game.get(run.want.from);
     run.hinted = true;
     board.mark([[run.want.from, "hint"]]);
@@ -477,6 +607,8 @@
   function reveal(tried) {              // "Vis svaret", and the end of a wrong guess in a master game
     if (run.phase !== "ask") return;
     const ex = run.ex, w = run.want;
+    endDemo();
+    more("");
     if (run.view !== null) { run.view = null; showPosition(); }
     run.phase = "wait";
     if (ex.kind === "g") {
@@ -532,15 +664,14 @@
       say(tone, run.shown ? "Slik var løsningen" : run.failed ? "Der satt den" : "Løst på første forsøk",
         th ? "Motivet: " + th + "." : "");
     } else if (ex.kind === "m") {
-      const same = run.want.san === s.bestSan;
-      say(tone, move(s.bestSan) + " " + N.esc(same ? N.phrase(s.idea) : "var trekket"),
-        s.pv && s.pv.indexOf(" ") > 0 ? "Slik kan det fortsette: " + move(s.pv) : "");
-      more('<div class="odds">' + odds("Før trekket ditt", s.cpBefore) + odds("Etter " + move(s.playedSan), s.cpAfter) + "</div>" + gameLink(s));
+      say(tone, answer(s, N.phrase(s.idea) || "var trekket"), s.pv && s.pv.indexOf(" ") > 0 ? "Slik kan det fortsette: " + move(s.pv) : "");
+      more('<div class="odds">' + odds("Før trekket ditt", s.cpBefore) + odds("Etter " + move(s.playedSan), s.cpAfter) + "</div>" +
+        '<div id="tr-why"></div>' + gameLink(s));
+      reason(s);
     } else if (ex.kind === "b") {
-      const what = /#$/.test(s.bestSan) ? "setter matt" : N.phrase(s.theme);
       const secs = run.secs ? run.secs.toFixed(1).replace(".", ",") + " sekunder" : "";
       const time = run.shown || run.failed || !secs ? "" : run.secs <= 5 ? "Lynraskt: " + secs + ". " : "Løst på " + secs + ". ";
-      say(tone, move(s.bestSan) + " " + N.esc(what),
+      say(tone, answer(s, /#$/.test(s.bestSan) ? "setter matt" : N.phrase(s.theme)),
         time + (s.found ? "Du så det i partiet også." : "I partiet spilte du " + move(s.playedSan) + "."));
       more((s.pv.indexOf(" ") > 0 ? "<p>Slik kan det fortsette: " + move(s.pv) + "</p>" : "") + gameLink(s));
     } else {
@@ -549,11 +680,16 @@
         "Partiet endte " + result(ex.game.result) + ". Treffer du halvparten av trekkene til en så sterk spiller, er det svært bra.");
     }
   }
+  function answer(s, what) {            // "Nf3 vinner en bonde", or the other good move you found
+    const found = run.want.san;
+    return found === s.bestSan || /#$/.test(found) ? move(found) + " " + N.esc(what) : move(found) + " er like bra som " + move(s.bestSan);
+  }
   function result(r) { return r === "1/2-1/2" ? "½–½" : String(r).replace("-", "–"); }
   function odds(label, cp) {
     return '<div class="odd"><span>' + label + '</span><i class="od-t"><i style="width:' + N.chance(cp) + '%"></i></i><b>' + N.cp(cp) + "</b></div>";
   }
   function gameLink(s) {
+    if (s.game) return '<button type="button" class="link" data-act="review" data-id="' + N.esc(s.game) + '" data-ply="' + s.ply + '">Se trekket i partiet' + icon("right") + "</button>";
     return s.url ? '<a class="link" href="' + N.esc(s.url) + '" target="_blank" rel="noopener">Se partiet fra ' + N.date(s.date) + icon("out") + "</a>" : "";
   }
   function master() {
@@ -619,7 +755,7 @@
     root.classList.toggle("reading", run.reading);
 
     // what this is
-    const about = [KIND[ex.kind].one, opening(ex.opening)];
+    const about = [KIND[ex.kind].one, ex.item ? place(ex.item) : opening(ex.opening)];
     if (ex.kind === "d" && run.branch) about.push(run.branch);
     if (ex.kind === "t") about.push("nivå " + s.rating);
     if (ex.kind === "m" || ex.kind === "b") about.push("trekk " + s.moveNo);
@@ -629,7 +765,8 @@
     // what to do
     const prev = run.log[run.log.length - 1];
     let ask;
-    if (run.view !== null) ask = "Du ser på et tidligere trekk";
+    if (run.demo) ask = "Slik kan det gå";
+    else if (run.view !== null) ask = "Du ser på et tidligere trekk";
     else if (ex.kind === "d") {
       ask = done ? (run.failed ? "Varianten er ferdig" : "Hele varianten uten feil")
         : run.phase === "wait" ? "Motstanderen trekker …"
@@ -645,6 +782,7 @@
     drawMoves($("tr-moves"), run.log, run.view === null ? run.log.length : run.view, !!run.log.length);
 
     // what you can press
+    $("tr-more").querySelectorAll("[data-demo]").forEach(function (b) { b.lastChild.textContent = run.demo && run.demos[b.dataset.demo] === run.demo ? "Stopp" : "Vis på brettet"; });
     const live = run.phase === "ask" && run.view === null;
     $("b-hint").disabled = !live || run.hinted;
     $("b-show").disabled = run.phase !== "ask";
@@ -678,13 +816,13 @@
     el.setAttribute("aria-label", round.type === "free" ? "Oppgave " + (round.i + 1) : "Oppgave " + (round.i + 1) + " av " + n);
   }
 
-  function drawMoves(el, log, at, show) {
+  function drawMoves(el, log, at, show, marks) {        // marks: { 1-based ply: "?" | "??" }, in red pencil
     el.classList.toggle("off", !show);
     let html = "";
     log.forEach(function (e, i) {
       if (e.color === "w" || !i) html += '<span class="no">' + e.no + (e.color === "w" ? "." : "…") + "</span>";
       if (e.color === "b" && !i) html += '<span class="gap"></span>';
-      html += '<button type="button" class="mv" data-at="' + (i + 1) + '"' + (i + 1 === at ? ' aria-current="true"' : "") + ">" + move(e.san) + "</button>";
+      html += '<button type="button" class="mv" data-at="' + (i + 1) + '"' + (i + 1 === at ? ' aria-current="true"' : "") + ">" + move(e.san) + (marks && marks[i + 1] ? '<em>' + marks[i + 1] + "</em>" : "") + "</button>";
     });
     const list = el.querySelector(".mv-list");
     list.innerHTML = html;
@@ -698,6 +836,7 @@
 
   function look(to) {                   // step back and forth through the moves played so far
     const n = Math.max(0, Math.min(run.log.length, to));
+    endDemo();
     run.view = n === run.log.length ? null : n;
     showPosition();
     paint();
@@ -710,7 +849,7 @@
   }
   setInterval(function () { if (view === "trening") drawClock(); }, 250);
 
-  function wireMoves(el, getAt, go) {   // shared by the trainer and the free board
+  function wireMoves(el, getAt, go) {   // shared by every screen with a move list
     el.addEventListener("click", function (e) {
       const b = e.target.closest("button");
       if (!b) return;
@@ -765,12 +904,15 @@
     $("id-cta").innerHTML = !over
       ? '<button type="button" class="btn go" data-do="session">' + (t.done ? "Fortsett økta" : "Start økta") + icon("right") + "</button>"
       : (missed.length ? '<button type="button" class="btn go" data-do="missed">' + (t.bad ? "Øv på " : "Ta ") + (t.bad ? (missed.length === 1 ? "bommen" : "bommene") : (missed.length === 1 ? "den" : "dem") + " du hoppet over") + icon("right") + "</button>" : "") +
-        '<button type="button" class="btn' + (missed.length ? "" : " go") + '" data-do="again">Ta en økt til</button>';
+        '<button type="button" class="btn' + (missed.length ? "" : " go") + '" data-do="again">Ta en økt til</button>' +
+        (Engine.can ? '<button type="button" class="btn" data-do="play">Spill et parti</button>' : "");
+
+    window.Play.news();
 
     // below: what has not stuck yet, or (until there is any) the most expensive moves you have played
     const weak = weakKeys();
-    const dear = (window.MY_MISTAKES || []).slice().sort(function (a, b) { return b.lossCp - a.lossCp; })
-      .map(function (m) { return "m:" + m.id; }).filter(function (k) { return level(k) !== "known"; });
+    const price = function (k) { const s = item(k).src; return N.chance(s.cpBefore) - N.chance(s.cpAfter); };
+    const dear = pool("m").filter(function (k) { return level(k) !== "known"; }).sort(function (a, b) { return price(b) - price(a); });
     const keys = (weak.length ? weak : dear).slice(0, 6);
     $("id-more").hidden = !keys.length;
     $("id-more-h").textContent = weak.length ? "Dette sitter ikke ennå" : "Dine dyreste trekk";
@@ -785,7 +927,8 @@
   $("id-cta").addEventListener("click", function (e) {
     const b = e.target.closest("[data-do]");
     if (!b) return;
-    if (b.dataset.do === "missed") {
+    if (b.dataset.do === "play") go("spill");
+    else if (b.dataset.do === "missed") {
       const s = today();
       startQueue(s.keys.filter(function (_, i) { return s.results[i] && !s.results[i].ok; }), "idag");
     } else startSession(b.dataset.do === "again");
@@ -849,73 +992,10 @@
     else if (b.dataset.key) startQueue([b.dataset.key], view);
   });
 
-  // ==================== Spill: a free board for two hands ====================
-
-  const free = { game: new Chess(), log: [], view: null, flip: false };
-  const freeBoard = new Board($("pl-board"), {
-    canPick: function (sq) {
-      const p = free.game.get(sq);
-      return free.view === null && !!p && p.color === free.game.turn();
-    },
-    targets: function (sq) { return targets(free.game, sq); },
-    onMove: function (from, to, promotion) { freePlay({ from: from, to: to, promotion: promotion }); drawFree(); },
-    describe: N.square,
-  });
-  function freeAt() { return free.view === null ? free.log.length : free.view; }
-
-  function freePlay(m) {
-    const d = free.game.move(m), f = d.before.split(" ");
-    free.log.push({ san: d.san, from: d.from, to: d.to, after: d.after, color: f[1], no: f[5] });
-  }
-  (read("cpt_play") || []).every(function (san) {      // pick up the game where it was left
-    try { freePlay(san); return true; } catch (e) { return false; }
-  });
-
-  function drawFree() {
-    const n = freeAt(), e = free.log[n - 1], fen = e ? e.after : START;
-    freeBoard.set(fen, { flip: free.flip, last: e ? [e.from, e.to] : [], check: e && /[+#]$/.test(e.san) ? kingOf(fen) : null });
-    const g = new Chess(fen), side = g.turn() === "w" ? "Hvit" : "Svart", other = g.turn() === "w" ? "Svart" : "Hvit";
-    $("pl-state").textContent = g.isCheckmate() ? "Sjakkmatt. " + other + " vinner."
-      : g.isStalemate() ? "Patt. Partiet er remis."
-      : g.isInsufficientMaterial() ? "Remis. For få brikker til å sette matt."
-      : free.view === null && free.game.isThreefoldRepetition() ? "Remis. Samme stilling tre ganger."
-      : g.isDraw() ? "Remis etter 50-trekksregelen."
-      : g.isCheck() ? "Sjakk! " + side + " i trekket." : side + " i trekket";
-    drawMoves($("pl-moves"), free.log, n, !!free.log.length);
-    $("b-undo").disabled = !free.log.length;
-    $("b-new").disabled = !free.log.length;
-    write("cpt_play", free.log.map(function (x) { return x.san; }));
-  }
-  function freeLook(to) {
-    const n = Math.max(0, Math.min(free.log.length, to));
-    free.view = n === free.log.length ? null : n;
-    drawFree();
-  }
-  function freeReset(moves) {
-    free.game = new Chess();
-    free.log = [];
-    free.view = null;
-    moves.forEach(function (san) { freePlay(san); });
-    drawFree();
-  }
-  wireMoves($("pl-moves"), freeAt, freeLook);
-  $("b-new").addEventListener("click", function () {
-    const old = free.log.map(function (x) { return x.san; });
-    freeReset([]);
-    toast("Nytt parti", "Angre", function () { freeReset(old); });
-  });
-  $("b-undo").addEventListener("click", function () { freeReset(free.log.slice(0, -1).map(function (x) { return x.san; })); });
-  $("b-flip").addEventListener("click", function () { free.flip = !free.flip; drawFree(); });
-  $("b-fen").addEventListener("click", function () {
-    const e = free.log[freeAt() - 1], fen = e ? e.after : START;
-    const fallback = function () { toast(fen); };
-    if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
-    navigator.clipboard.writeText(fen).then(function () { toast("Stillingen er kopiert"); }, fallback);
-  });
-
   // ==================== Fremgang ====================
 
   function renderProgress() {
+    window.Play.progress();
     const p = P.get(), tries = p.totals.attempts, pct = tries ? Math.round(100 * p.totals.correct / tries) : null;
     const fig = function (v, label) { return "<div><b>" + v + "</b><span>" + label + "</span></div>"; };
     $("fr-figs").innerHTML = fig(pct === null ? "–" : pct + " %", "treffsikkerhet") + fig(p.totals.solved, "løst") +
@@ -962,7 +1042,7 @@
     const pref = window.Theme.pref();
     document.querySelectorAll("[name=theme]").forEach(function (r) { r.checked = r.value === pref; });
     $("reset-ask").hidden = true;
-    $("b-reset").hidden = false;
+    askLoad(false);
     $("settings").showModal();
   }
   document.querySelectorAll("[name=theme]").forEach(function (r) {
@@ -987,6 +1067,52 @@
     });
   });
 
+  // ---------- a copy of everything, as a file ----------
+  const MINE = /^(cpt_|trainer-theme$)/;  // other apps on the same address have keys of their own
+  function pack() {
+    const data = {};
+    Object.keys(localStorage).filter(function (k) { return MINE.test(k); }).forEach(function (k) { data[k] = localStorage.getItem(k); });
+    return new File([JSON.stringify({ app: "chess-trainer", date: dateKey(), data: data })], "sjakktrener-" + dateKey() + ".txt", { type: "text/plain" });
+  }
+  $("b-save").addEventListener("click", async function () {
+    const file = pack(), touch = window.matchMedia("(pointer: coarse)").matches;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {        // on a phone: "Arkiver i Filer", mail ...
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(URL.revokeObjectURL, 20000, a.href);
+    toast("Kopien heter " + file.name);
+  });
+  let copy = null;
+  function askLoad(on) { $("load-ask").hidden = !on; $("b-reset").hidden = on; }
+  $("b-load").addEventListener("click", function () { $("load-file").click(); });
+  $("load-file").addEventListener("change", async function () {
+    const f = $("load-file").files[0];
+    if (!f) return;
+    try {
+      copy = JSON.parse(await f.text());
+      const p = JSON.parse(copy.data.cpt_progress || "null"), games = JSON.parse(copy.data.cpt_games || "[]");
+      if (copy.app !== "chess-trainer") throw new Error();
+      $("load-text").innerHTML = "<b>Bruke kopien fra " + N.esc(N.date(copy.date)) + "?</b> Den har " + plural(p ? +p.totals.solved : 0, "løst oppgave", "løste oppgaver") +
+        (games.length ? " og " + plural(games.length, "parti", "partier") : "") + ", og erstatter det som ligger her nå.";
+      askLoad(true);
+      $("b-load-no").focus();
+    } catch (e) { toast("Den filen er ikke en kopi fra appen"); }
+    $("load-file").value = "";
+  });
+  $("b-load-no").addEventListener("click", function () { askLoad(false); });
+  $("b-load-yes").addEventListener("click", function () {
+    Object.keys(localStorage).filter(function (k) { return MINE.test(k); }).forEach(function (k) { localStorage.removeItem(k); });
+    Object.keys(copy.data).filter(function (k) { return MINE.test(k); }).forEach(function (k) { localStorage.setItem(k, String(copy.data[k])); });
+    location.hash = "fremgang";
+    location.reload();
+  });
+  // An installed app asks the browser not to clear its storage when space runs low.
+  if ((navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) && navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
   let toastTimer = 0;
   function toast(text, action, fn) {
     const el = $("toast");
@@ -1003,7 +1129,33 @@
     toastTimer = setTimeout(function () { el.hidden = true; }, action ? 6000 : 3200);
   }
 
-  const VIEWS = { idag: renderToday, tren: renderTrain, partier: renderGames, spill: drawFree, fremgang: renderProgress, trening: load };
+  // The places. draw(from) fills one in; ok() says whether there is anything to show there now, and home
+  // where to go if not; leave() stops what is going on; key(k, dir, e) gets the keyboard and says if it
+  // used it. tab: the one lit in the menu. full: no menu there on a phone.
+  const VIEWS = {
+    idag: { draw: renderToday, tab: "idag" },
+    tren: { draw: renderTrain, tab: "tren" },
+    partier: { draw: renderGames, tab: "tren" },
+    fremgang: { draw: renderProgress, tab: "fremgang" },
+    trening: {
+      draw: load, ok: function () { return !!round; }, home: "idag", full: true,
+      get tab() { return VIEWS[round.back].tab; },
+      leave: function () {
+        tick++;
+        haltDemo();
+        if (run.phase === "done") round = null;     // answered: Forward must not ask it again
+        run.phase = "off";
+      },
+      key: function (k, dir, e) {
+        if (dir) { if (run.log.length) look((run.view === null ? run.log.length : run.view) + dir); }
+        else if (k === "n" || (k === "enter" && e.target === document.body)) {
+          if (run.phase === "done" || (k === "n" && round.type === "free")) next();
+        } else if (k === "h") hint();
+        else return false;
+        return true;
+      },
+    },
+  };
   let view = "";
 
   // On an iPhone home-screen app a page history would let an edge swipe leave the board, so
@@ -1016,22 +1168,19 @@
   }
   function route() {
     let v = location.hash.slice(1);
-    if (!VIEWS[v] || (v === "trening" && !round)) v = "idag";
-    if (v !== "trening") {
-      tick++;
-      if (run.phase === "done") round = null;       // answered: Forward must not ask it again
-      run.phase = "off";
-    }
-    const from = view;
+    if (!VIEWS[v]) v = "idag";
+    else if (VIEWS[v].ok && !VIEWS[v].ok()) v = VIEWS[v].home;
+    const from = view, V = VIEWS[v];
+    if (from && from !== v && VIEWS[from].leave) VIEWS[from].leave();
     if (v !== from && $("settings").open) $("settings").close();
     view = v;
     document.body.dataset.view = v;
+    document.body.classList.toggle("full", !!V.full);
     Object.keys(VIEWS).forEach(function (id) { $("v-" + id).hidden = id !== v; });
-    const tab = v === "partier" ? "tren" : v === "trening" ? round.back === "partier" ? "tren" : round.back : v;
     document.querySelectorAll(".nav a").forEach(function (a) {
-      if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.dataset.tab === V.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    VIEWS[v](from);
+    V.draw(from);
     window.scrollTo(0, 0);
     const h = from && v !== from && $("v-" + v).querySelector("h1[tabindex]");
     if (h) h.focus({ preventScroll: true });
@@ -1049,22 +1198,25 @@
 
   // N or Enter: next. H: hint. Arrows: step through the moves.
   document.addEventListener("keydown", function (e) {
-    if (e.ctrlKey || e.altKey || e.metaKey || $("settings").open) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || $("settings").open || !VIEWS[view].key) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-    const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0, k = e.key.toLowerCase();
-    if (view === "trening") {
-      if (dir) { if (run.log.length) look((run.view === null ? run.log.length : run.view) + dir); }
-      else if (k === "n" || (k === "enter" && e.target === document.body)) {
-        if (run.phase === "done" || (k === "n" && round.type === "free")) next();
-      }
-      else if (k === "h") hint();
-      else return;
-    } else if (view === "spill" && dir) freeLook(freeAt() + dir);
-    else return;
-    e.preventDefault();
+    const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (VIEWS[view].key(e.key.toLowerCase(), dir, e)) e.preventDefault();
   });
 
-  route();
-  document.body.classList.add("ready");
-  if (document.fonts) document.fonts.ready.then(function () { if (view === "spill") drawFree(); });   // widths changed: scroll again
+  // ==================== the tools for play.js, which starts the app ====================
+
+  window.App = {
+    START: START, REP: REP, VIEWS: VIEWS, $: $, icon: icon, move: move, plural: plural, read: read, write: write, opening: opening,
+    uciOf: uciOf, within: within, kingOf: kingOf, targets: targets, drawMoves: drawMoves, wireMoves: wireMoves, playOut: playOut,
+    row: row, face: face, level: level, item: item, pool: pool, startQueue: startQueue, toast: toast, go: go,
+    get view() { return view; },
+    redraw: function () { VIEWS[view].draw(view); },
+    ownMistakes: ownMistakes,
+    start: function () {
+      ownMistakes();
+      route();
+      document.body.classList.add("ready");
+    },
+  };
 })();

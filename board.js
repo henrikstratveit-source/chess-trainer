@@ -8,6 +8,8 @@
  *   b.reject(from, to);                           show a wrong move, then put the piece back
  *   b.mark([[square, kind], ...]);                "hint" | "ok" | "bad" squares
  *   b.badge(square, "ok" | "bad");                the round tick / cross on a square
+ *   b.arrows([[from, to, kind], ...]);            arrows, in the same kinds as the marks
+ *   b.hold(from, to);                             leave a piece on its new square while the move is judged
  *   Board.mini(fen, { flip, last, label });       a still thumbnail, as an SVG string
  *
  * The board never decides what is legal or right. It asks canPick(square) and
@@ -75,6 +77,7 @@
       this.cursor = "e2";          // keyboard cursor
       this.drag = null;
       this.settle = null;          // set while a rejected move is on display
+      this.held = null;            // the square a held piece belongs to
 
       el.classList.add("bd");
       el.tabIndex = 0;
@@ -113,6 +116,7 @@
       if (this.settle) this.settle();
       this.cancel();
       this.closePromo();
+      this.release();
       const flip = o.flip === undefined ? this.flip : !!o.flip;
       const still = o.animate === false || flip !== this.flip;
       if (still) this.el.classList.add("still");
@@ -159,6 +163,7 @@
       this.check = o.check || null;
       this.marks = [];
       this.badge(null);
+      this.arrows(null);
       this.draw();
       if (still) { void this.el.offsetWidth; this.el.classList.remove("still"); }
     }
@@ -167,6 +172,7 @@
     reject(from, to) {
       const el = this.els.get(from);
       if (!el) return;
+      this.held = null;
       this.raise(el);
       this.place(el, to);
       this.marks = [[to, "bad"]];
@@ -181,6 +187,18 @@
         this.badge(null);
         this.draw();
       };
+    }
+
+    hold(from, to) {
+      const el = this.els.get(from);
+      if (!el) return;
+      this.held = from;
+      this.raise(el);
+      this.place(el, to);
+    }
+    release() {
+      if (this.held) this.place(this.els.get(this.held), this.held);
+      this.held = null;
     }
 
     place(el, sq) { el.style.transform = shift(sq, this.flip); }
@@ -203,6 +221,21 @@
       b.style.transform = shift(sq, this.flip);
       b.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-' + (kind === "ok" ? "check" : "cross") + '"/></svg>';
       this.fx.appendChild(b);
+    }
+
+    arrows(list) {
+      const old = this.fx.querySelector(".arrows");
+      if (old) old.remove();
+      if (!list || !list.length) return;
+      const box = document.createElement("div");
+      box.className = "arrows";
+      box.innerHTML = '<svg viewBox="0 0 8 8">' + list.map((a) => {
+        const p = xy(a[0], this.flip), q = xy(a[1], this.flip);
+        const x = q[0] - p[0], y = q[1] - p[1], len = Math.hypot(x, y), turn = Math.atan2(y, x) * 180 / Math.PI;
+        return '<path class="' + a[2] + '" transform="translate(' + (p[0] + .5) + " " + (p[1] + .5) + ") rotate(" + turn.toFixed(2) + ')" d="M.12-.085H' +
+          (len - .42).toFixed(2) + "V-.25L" + (len - .06).toFixed(2) + " 0L" + (len - .42).toFixed(2) + " .25V.085H.12z\"/>";
+      }).join("") + "</svg>";
+      this.fx.appendChild(box);
     }
 
     draw() {

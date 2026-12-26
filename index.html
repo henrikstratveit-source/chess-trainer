@@ -59,6 +59,7 @@
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5.5L4 10l4.5 4.5M4 10h10.5a5 5 0 0 1 0 10H9"/></symbol>
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 20V4.5M4 8.5l4-4 4 4M16 4v15.5M12 15.5l4 4 4-4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.5v15l11.5-7.5z"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4"/></symbol>
   </svg>
 
@@ -84,6 +85,7 @@
         <div id="id-sheet" class="sheet"></div>
         <div id="id-cta" class="cta"></div>
       </div>
+      <section id="id-news" class="block news" hidden></section>
       <section id="id-more" class="block">
         <h2 id="id-more-h"></h2>
         <p id="id-more-p"></p>
@@ -109,27 +111,147 @@
       <div id="games" class="rows"></div>
     </section>
 
-    <!-- ==================== Spill ==================== -->
+    <!-- ==================== Spill (play.js) ==================== -->
     <section id="v-spill" class="view" hidden>
-      <header class="top line">
+      <header class="top lobby">
         <h1 tabindex="-1">Spill</h1>
-        <p id="pl-state" class="lead" role="status"></p>
+        <p id="pl-not" class="lead" hidden>Stockfish virker ikke i denne nettleseren. På iPhone trengs iOS 16.4 eller nyere.</p>
+        <div id="pl-now" class="ongoing" hidden></div>
+        <form id="pl-new">
+          <fieldset>
+            <legend>Motstander</legend>
+            <div id="pl-level" class="rank"></div>
+            <p id="pl-lv"></p>
+          </fieldset>
+          <fieldset>
+            <legend>Du spiller</legend>
+            <div id="pl-color" class="seg"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Åpning</legend>
+            <div id="pl-op" class="seg"></div>
+            <p id="pl-op-p"></p>
+          </fieldset>
+          <label class="sw"><input type="checkbox" name="coach"><i></i><span>Si fra før jeg gjør en stor feil</span></label>
+          <button type="submit" class="btn go">Start partiet<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <div id="pl-pic" class="pic"></div>
+        </form>
+      </header>
+      <section class="block past">
+        <div>
+          <h2>Partiene dine</h2>
+          <p id="pl-empty">Her havner partiene du spiller. Stockfish ser gjennom dem etterpå, og feilene dine blir til oppgaver.</p>
+          <form id="cc-form" class="source">
+            <label for="cc-name"><b>Spiller du på chess.com?</b> Skriv brukernavnet ditt, så henter appen de siste partiene dine. Den trenger ikke passord.</label>
+            <div class="field">
+              <input id="cc-name" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Brukernavn">
+              <button type="submit" id="cc-go" class="btn">Hent</button>
+            </div>
+          </form>
+          <div id="cc-on" class="source" hidden>
+            <p>Fra chess.com: <b id="cc-who"></b></p>
+            <div class="two">
+              <button type="button" id="cc-get" class="btn">Hent nye</button>
+              <button type="button" id="cc-off" class="btn">Bytt bruker</button>
+            </div>
+          </div>
+          <div id="cc-note" class="say" role="status"></div>
+        </div>
+        <div>
+          <div id="pl-list" class="list"></div>
+          <button type="button" id="pl-more" class="btn" hidden></button>
+          <div id="pl-free" class="list"></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="v-parti" class="view trainer" hidden>
+      <header class="bar">
+        <a class="ib" href="#spill" aria-label="Tilbake til Spill"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></a>
+        <span class="bar-t" id="ga-title"></span>
+        <button type="button" id="ga-resign" class="tb" data-play="resign">Gi opp</button>
+      </header>
+      <div class="desk">
+        <div class="ask">
+          <span id="ga-side" class="side"></span>
+          <div><h1 id="ga-ask" aria-live="polite"></h1><p id="ga-about"></p></div>
+          <span id="ga-mat" class="clock" role="img" hidden></span>
+        </div>
+        <div class="tr-b"><div id="ga-board"></div></div>
+        <div id="ga-moves" class="moves">
+          <button type="button" class="mstep" data-step="-1" aria-label="Ett trekk tilbake"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <div class="mv-list"></div>
+          <button type="button" class="mstep" data-step="1" aria-label="Ett trekk fram"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+        <div id="ga-say" class="say" role="status"></div>
+        <div id="ga-more" class="more"></div>
+        <div id="ga-act" class="act">
+          <button type="button" id="ga-undo" class="btn" data-play="undo" data-in="mine think check"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Angre</button>
+          <button type="button" id="ga-hint" class="btn" data-play="hint" data-in="mine think check"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>Hint</button>
+          <button type="button" class="btn go" data-play="back" data-in="warn">Ta det tilbake</button>
+          <button type="button" class="btn" data-play="anyway" data-in="warn">Spill det</button>
+          <button type="button" class="btn go" data-play="retry" data-in="stuck">Prøv igjen</button>
+          <button type="button" id="ga-again" class="btn" data-play="again" data-in="over">Nytt parti</button>
+          <button type="button" id="ga-review" class="btn go" data-play="review" data-in="over">Se gjennom<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <p class="keys">H: hint. Piltastene blar i trekkene.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-gjennomgang" class="view trainer review" hidden>
+      <header class="bar">
+        <a class="ib" href="#spill" aria-label="Tilbake til Spill"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></a>
+        <span class="bar-t">Gjennomgang</span>
+        <span></span>
+      </header>
+      <div class="desk">
+        <div class="ask">
+          <span id="re-side" class="side"></span>
+          <div><h1 id="re-ask" aria-live="polite"></h1><p id="re-about"></p></div>
+          <span id="re-pct" class="pct" hidden></span>
+        </div>
+        <div class="tr-b"><div id="re-board"></div></div>
+        <div id="re-curve" class="curve" role="img"></div>
+        <div id="re-moves" class="moves">
+          <button type="button" class="mstep" data-step="-1" aria-label="Ett trekk tilbake"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <div class="mv-list"></div>
+          <button type="button" class="mstep" data-step="1" aria-label="Ett trekk fram"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+        <div id="re-say" class="say" role="status"></div>
+        <div id="re-more" class="more"></div>
+        <div class="act">
+          <button type="button" id="re-prev" class="btn back1" aria-label="Forrige feil"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <button type="button" id="re-next" class="btn go">Neste feil<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <button type="button" id="re-train" class="btn go">Øv på feilene<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <button type="button" id="re-done" class="btn go">Ferdig</button>
+          <p class="keys">Enter: neste feil. Piltastene blar i trekkene.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-brett" class="view" hidden>
+      <header class="top line">
+        <div><a class="back" href="#spill"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg>Spill</a><h1 tabindex="-1">Fritt brett</h1></div>
+        <p id="fb-state" class="lead" role="status"></p>
       </header>
       <div class="play">
-        <div class="play-b"><div id="pl-board"></div></div>
+        <div class="play-b"><div id="fb-board"></div></div>
         <div class="play-s">
-          <div id="pl-moves" class="moves">
+          <div id="fb-moves" class="moves">
             <button type="button" class="mstep" data-step="-1" aria-label="Ett trekk tilbake"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
             <div class="mv-list"></div>
             <button type="button" class="mstep" data-step="1" aria-label="Ett trekk fram"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
           </div>
           <div class="tools">
-            <button type="button" id="b-undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Angre</button>
-            <button type="button" id="b-flip"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Snu</button>
-            <button type="button" id="b-fen" aria-label="Kopier stillingen (FEN)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Kopier</button>
-            <button type="button" id="b-new"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nytt parti</button>
+            <button type="button" id="fb-undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Angre</button>
+            <button type="button" id="fb-flip"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>Snu</button>
+            <button type="button" id="fb-new"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Fra start</button>
+            <button type="button" id="fb-judge" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Vurder</button>
+            <button type="button" id="fb-from"><svg class="ic" aria-hidden="true"><use href="#i-spill"/></svg>Spill herfra</button>
+            <button type="button" id="fb-copy" aria-label="Kopier stillingen (FEN)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Kopier</button>
           </div>
-          <p class="note">Et fritt brett: flytt for begge sider og prøv ut det du vil. Partiet ligger her til du starter et nytt.</p>
+          <div id="fb-say" class="say" role="status"></div>
+          <p class="note">Flytt for begge sider og prøv ut det du vil. Stillingen blir liggende til du starter på nytt.</p>
         </div>
       </div>
     </section>
@@ -141,6 +263,20 @@
         <div id="fr-figs" class="figs"></div>
       </header>
       <div class="prog">
+        <section id="fr-games" class="pgames" hidden>
+          <div>
+            <h2>Partiene dine</h2>
+            <p id="fr-g-lead"></p>
+            <div id="fr-g-curve" class="trend" tabindex="0" role="group" aria-label="Nøyaktigheten i de siste partiene. Bla med piltastene."></div>
+            <p id="fr-g-read" class="read" aria-live="polite"></p>
+          </div>
+          <div>
+            <h3>Dette handler feilene om</h3>
+            <div id="fr-g-kinds" class="bars wide"></div>
+            <p id="fr-g-tip" class="tip"></p>
+            <p id="fr-g-lv"></p>
+          </div>
+        </section>
         <section>
           <h2>Kartet ditt</h2>
           <p>Én rute for hver oppgave. Tre riktige på rad, så sitter den.</p>
@@ -208,8 +344,20 @@
         </div>
       </fieldset>
       <h3>Fremgangen din</h3>
-      <p>Den ligger bare på denne enheten, i denne nettleseren.</p>
-      <button type="button" id="b-reset" class="btn">Slett fremgangen</button>
+      <p>Den ligger bare på denne enheten. Ta en kopi av og til, så mister du den ikke.</p>
+      <div class="two">
+        <button type="button" id="b-save" class="btn">Lagre en kopi</button>
+        <button type="button" id="b-load" class="btn">Hent en kopi</button>
+      </div>
+      <input type="file" id="load-file" accept=".txt,.json,text/plain,application/json" tabindex="-1" aria-hidden="true" hidden>
+      <div id="load-ask" hidden>
+        <p id="load-text"></p>
+        <div class="two">
+          <button type="button" id="b-load-no" class="btn">Avbryt</button>
+          <button type="button" id="b-load-yes" class="btn go">Bruk kopien</button>
+        </div>
+      </div>
+      <button type="button" id="b-reset" class="btn quiet">Slett fremgangen</button>
       <div id="reset-ask" hidden>
         <p><b>Slette alt du har trent?</b> Da begynner du på nytt fra null.</p>
         <div class="two">
@@ -218,7 +366,8 @@
         </div>
       </div>
       <h3>Laget med</h3>
-      <p class="small">Taktikk fra <a href="https://lichess.org/training" target="_blank" rel="noopener">Lichess</a>, vurderinger fra Stockfish.
+      <p class="small">Taktikk fra <a href="https://lichess.org/training" target="_blank" rel="noopener">Lichess</a>.
+        Motstanderen og forklaringene bygger på <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish</a> (GPL 3).
         Brikkene er settet Staunty av sadsnake1, også fra Lichess, med justerte farger (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>).
         Reglene styres av chess.js. Skriften heter Schibsted Grotesk.</p>
     </div>
@@ -239,7 +388,11 @@
   <script src="model-games.js?v=2"></script>
   <script src="norsk.js?v=2"></script>
   <script src="board.js?v=2"></script>
+  <script src="engine.js?v=2"></script>
+  <script src="coach.js?v=2"></script>
+  <script src="games.js?v=2"></script>
   <script src="app.js?v=2"></script>
+  <script src="play.js?v=2"></script>
   <script>
     if ("serviceWorker" in navigator && /^(https:|http:\/\/localhost)/.test(location.href)) {
       window.addEventListener("load", function () {

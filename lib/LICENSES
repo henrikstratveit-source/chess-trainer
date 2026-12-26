@@ -8,6 +8,12 @@ pieces.js                 The "Staunty" pieces by sadsnake1, https://github.com/
                           CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
                           Colours adjusted, wrapped as SVG symbols.
 
+stockfish-19.js, .wasm    Stockfish.js 19 (npm "stockfish" 19.0.2, the small single-threaded build),
+                          https://github.com/nmrugg/stockfish.js, where the source is as well.
+                          Built on Stockfish, https://github.com/official-stockfish/Stockfish
+                          GPL 3, in stockfish-COPYING.txt. Unchanged; it runs as a program of its
+                          own, in a worker, and the app talks to it in plain text.
+
 schibsted-grotesk.woff2   Copyright 2023 The Schibsted-Grotesk Project Authors
                           (https://github.com/schibsted/schibsted-grotesk)
                           SIL Open Font License 1.1, below. Latin subset.
