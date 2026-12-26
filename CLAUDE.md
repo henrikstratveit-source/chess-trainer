@@ -1,8 +1,8 @@
 # Chess Trainer
 
 Personlig sjakktrener på norsk: åpninger, taktikk, egne feil, refleks, mesterpartier og partier mot
-Stockfish som blir gjennomgått etterpå. En ren nettside uten byggesteg. GitHub Pages viser `main` akkurat som den er, så alt som havner på `main`,
-er hos brukeren neste gang appen åpnes.
+Stockfish som blir gjennomgått etterpå. En ren nettside uten byggesteg. GitHub Pages viser `main`
+akkurat som den er, så alt som havner på `main`, er hos brukeren neste gang appen åpnes.
 
 Svar på norsk, kort og uten fagspråk. Spør før du setter i gang noe nytt, og før du legger noe ut.
 
@@ -52,13 +52,13 @@ bare dit og ikke helt tilbake, bruk samme oppskrift med den.
   verktøy på brukerens PC, som ikke ligger her. De engelske tekstene oversettes i `norsk.js`.
 - `lib/`: sjakkregler, brikker og skrifter. Lisensene står i `lib/LICENSES`.
 
-## Nevnt, men ikke bestilt
-
-Øve på sluttspill mot Stockfish.
-
 ## På brukerens enhet
 
 Alt ligger i localStorage: `cpt_progress` (fremgangen), `cpt_session` (dagens økt), `cpt_games`
 (partiene med gjennomgang), `cpt_game` (partiet i gang), `cpt_prefs`, `cpt_user` (navnet på chess.com),
 `cpt_play` (det frie brettet) og `trainer-theme`. «Lagre en kopi» i innstillingene tar med alle. Navnet
 på chess.com skal ikke inn i filene her, for de er åpne for alle.
+
+## Ideer som ikke er bestilt
+
+Øve på sluttspill mot Stockfish.

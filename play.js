@@ -82,7 +82,9 @@
     savePrefs();
     drawForm();
   });
-  $("pl-new").addEventListener("submit", function (e) {
+  // On the buttons, not on "submit": a locked-down frame never lets a form get that far. Enter in a
+  // field presses the button as well.
+  $("pl-go").addEventListener("click", function (e) {
     e.preventDefault();
     const op = REP[prefs.op];
     startGame({ color: op ? op.userColor : prefs.color, op: prefs.op });
@@ -128,13 +130,14 @@
   }
   function drawList() {
     const all = Games.list, end = function (g) { return (g.end || "").split(" "); };
-    $("pl-list").innerHTML = all.slice(0, shown).map(function (g) {
+    const top = all.length <= shown + 3 ? all.length : shown;       // no button for the last one or two
+    $("pl-list").innerHTML = all.slice(0, top).map(function (g) {
       const e = end(g), last = e[1] ? [e[1].slice(0, 2), e[1].slice(2)] : [];
       return A.row("review", g.id, Board.mini(e[0], { flip: g.color === "b", last: last }), N.esc(title(g)),
         N.esc(g.name) + ", " + count(g) + ", " + when(g.at), status(g));
     }).join("");
-    $("pl-more").hidden = all.length <= shown;
-    $("pl-more").textContent = "Vis flere (" + (all.length - shown) + ")";
+    $("pl-more").hidden = all.length <= top;
+    $("pl-more").textContent = "Vis flere (" + (all.length - top) + ")";
     $("pl-empty").hidden = !!all.length;
     $("pl-free").innerHTML = A.row("brett", "", Board.mini(free.log.length ? free.log[free.log.length - 1].after : START), "Fritt brett", "Flytt for begge sider og prøv ut det du vil.", "");
   }
@@ -181,7 +184,7 @@
   function resume() {                   // the reviews still to be done, newest first
     if (Engine.can) Games.review(Games.list.filter(function (g) { return !g.rev; }).slice(0, 20).map(function (g) { return g.id; }));
   }
-  $("cc-form").addEventListener("submit", function (e) { e.preventDefault(); $("cc-name").blur(); fetchGames($("cc-name").value); });
+  $("cc-go").addEventListener("click", function (e) { e.preventDefault(); $("cc-name").blur(); fetchGames($("cc-name").value); });
   $("cc-get").addEventListener("click", function () { fetchGames(user.name); });
   $("cc-off").addEventListener("click", function () {
     switching = true;

@@ -563,7 +563,7 @@ dialog::backdrop { background: rgba(3, 18, 23, .62); }
 
 /* room for text beside the board: laptops, tablets and phones on their side */
 @media (min-width: 700px) and (min-aspect-ratio: 1/1) {
-  .desk, .reading .desk {
+  .desk, .reading .desk, .review .desk {
     --bs: min(var(--vh) - 48px - 40px - var(--top), 100vw - 390px, 680px);
     grid-template: "board ask" "board say" "board act" "board more" "board moves" 1fr / var(--bs) minmax(300px, 420px);
     column-gap: 28px; justify-content: center; padding: 20px;
