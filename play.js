@@ -339,7 +339,7 @@
     const n = game.sans.length, L = game.level, counts = !game.fen && n >= 20;
     live.phase = "over";
     let next = "";
-    if (end.res === "w" && game.helped && !game.fen) next = "Klarer du det uten å angre eller få hint, går du opp et nivå.";
+    if (end.res === "w" && game.helped && !game.fen) next = L < Coach.LEVELS.length ? "Klarer du det uten å angre eller få hint, går du opp et nivå." : "";
     else if (end.res === "w" && !game.fen) {
       prefs.beaten = Math.max(prefs.beaten, L);
       if (L < Coach.LEVELS.length) { if (prefs.level === L) prefs.level = L + 1; next = "Neste gang møter du nivå " + prefs.level + "."; }
@@ -576,7 +576,7 @@
     $("re-ask").innerHTML = f ? "Trekk " + rv.log[f.i].no + ": " + move(f.san)
       : sum ? N.esc(title(g)) : e ? (e.color === g.color ? "Du" : cap(N.esc(foe(g)))) + " spilte " + move(e.san) : "Startstillingen";
     const sec = f && g.sec && g.sec[Math.floor(f.i / 2)];
-    $("re-about").textContent = f ? "Feil " + (flaw + 1) + " av " + n + (sec >= 0 ? " · du brukte " + A.plural(sec, "sekund", "sekunder") : "")
+    $("re-about").textContent = f ? "Feil " + (flaw + 1) + " av " + n + (sec >= 0 ? " · du brukte " + (sec < 100 ? A.plural(sec, "sekund", "sekunder") : A.plural(Math.round(sec / 60), "minutt", "minutter")) : "")
       : [g.name, count(g), when(g.at)].join(" · ");
     const at = b ? b.i : rv.at;
     $("re-pct").hidden = !g.rev;
@@ -924,6 +924,12 @@
 
   A.start();
   setTimeout(function () { resume(); checkQuietly(); }, 2500);           // once the first page is in place
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkQuietly(); });
+  let away = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { away = Date.now(); return; }
+    if (away) live.began += Date.now() - away;                           // a locked phone is not thinking time
+    away = 0;
+    checkQuietly();
+  });
   if (document.fonts) document.fonts.ready.then(function () { if (A.view === "brett") drawFree(); });   // widths changed: scroll again
 })();

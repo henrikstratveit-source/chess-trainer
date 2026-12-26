@@ -360,7 +360,7 @@
     ["d4 d5 Nf3 Nf6 Bf4", "London"], ["d4 Nf6 Nf3 g6 Bf4", "London"], ["d4 Nf6 Nf3 e6 Bf4", "London"], ["d4 d5", "Dronningbonde"],
     ["d4 Nf6 c4 g6", "Kongeindisk", "kings_indian", "b"], ["d4 Nf6 c4 g6 Nc3 d5", "Grünfeld"], ["d4 Nf6 c4 e6 Nc3 Bb4", "Nimzoindisk"], ["d4 Nf6 c4 e6 Nf3 b6", "Dronningindisk"],
     ["d4 Nf6 c4 e5", "Budapestgambit"], ["d4 Nf6 c4 c5", "Benoni"], ["d4 Nf6", "Indisk"], ["d4 f5", "Hollandsk"], ["d4 e5", "Englundgambit"], ["d4", "Dronningbonde"],
-    ["c4", "Engelsk"], ["Nf3", "Réti"], ["f4", "Birds åpning"], ["b3", "Larsens åpning"], ["g3", "Bennös åpning"],
+    ["c4", "Engelsk"], ["Nf3", "Réti"], ["f4", "Birds åpning"], ["b3", "Larsens åpning"], ["g3", "Benkös åpning"],
   ];
   function opening(moves, color) {      // -> { name, id }
     const all = moves.slice(0, 12).join(" ") + " ";
