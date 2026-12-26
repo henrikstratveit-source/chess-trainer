@@ -66,7 +66,9 @@
   let forceKey = null;
 
   // ---------- bootstrap ----------
-  if (window.ChessLib) boot();
+  // On a repeat visit the libraries come from the cache and are ready before the rest of this
+  // file has run. boot() needs what is declared further down, so let the file finish first.
+  if (window.ChessLib) setTimeout(boot, 0);
   else window.addEventListener("chesslibs-ready", boot, { once: true });
 
   if (window.__chessLibError) showLibError(window.__chessLibError);
