@@ -25,8 +25,8 @@ Fremgangen følger med begge veier: begge versjonene bruker `cpt_progress` i loc
 format. `cpt_progress_backup` er en kopi fra rett før den nye versjonen ble åpnet første gang. Den
 finnes bare på brukerens enhet og kan bare leses av appen selv.
 
-Versjonen fra før partiene og Stockfish kom (norsk, nytt utseende) er commit `f826dd1`. Vil brukeren
-bare dit og ikke helt tilbake, bruk samme oppskrift med den.
+Versjonen fra før partiene og Stockfish kom (norsk, nytt utseende) er commit `f826dd1`, og den fra før
+søylen med +1,2 er `cc1e5d3`. Vil brukeren bare dit og ikke helt tilbake, bruk samme oppskrift med den.
 
 ## Når noe skal ut
 
@@ -43,7 +43,7 @@ bare dit og ikke helt tilbake, bruk samme oppskrift med den.
 - `play.js`: alt under Spill: partiet, gjennomgangen, chess.com og det frie brettet. Lastes sist og
   starter appen.
 - `engine.js`: Stockfish i en egen tråd. `coach.js`: det som gjør svarene til noe nyttig: nivåene,
-  hvorfor et trekk er feil, og gjennomgangen. `games.js`: partiene, og hentingen fra chess.com.
+  hvorfor et trekk er feil, gjennomgangen og nøyaktigheten. `games.js`: partiene, og hentingen fra chess.com.
 - `board.js`: brettet. `norsk.js`: trekk, tall, datoer og faste fraser på norsk.
 - `storage.js`: fremgang og repetisjon. Behold formatet, ellers går fremgangen tapt.
 - `sw.js`: gjør at appen virker uten nett. Motoren ligger i et eget lager og hentes bare én gang; får
@@ -53,6 +53,15 @@ bare dit og ikke helt tilbake, bruk samme oppskrift med den.
 - `puzzles.js`, `my-mistakes.js`, `blunder-drills.js`, `line-evals.js`, `model-games.js`: laget av
   verktøy på brukerens PC, som ikke ligger her. De engelske tekstene oversettes i `norsk.js`.
 - `lib/`: sjakkregler, brikker og skrifter. Lisensene står i `lib/LICENSES`.
+
+## Tallene
+
+- Vurderinger vises som på chess.com, alltid sett fra hvit: +1,2 er bra for hvit, −0,8 for svart. I dataene
+  er de lagret fra brukerens side. `Norsk.ev()` og `App.bar()` vil ha dem fra hvit.
+- Nøyaktigheten: har chess.com regnet den ut, vises tallet deres (`acc` på partiet, kommer med hentingen).
+  Ellers regner appen selv, med en formel som er tilpasset 229 partier der tallet deres er kjent. På 100 andre
+  partier bommet den med 2,7 poeng i snitt, så for partier derfra står det «ca.». Mer avanserte formler og
+  dypere regning ble prøvd og traff ikke bedre.
 
 ## På brukerens enhet
 

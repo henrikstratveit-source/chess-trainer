@@ -43,6 +43,9 @@
   --sq-d: #5b919c;
   --known: #0d4653;
   --going: #8db8bf;
+  --white: #ffffff;                 /* the two sides, in the evaluation bar and the curve */
+  --black: #1c3037;
+  --rim: #b9c8c8;
 
   --paper: #f5f3e7;
   --rule: #ccd2c6;
@@ -76,6 +79,9 @@
   --sq-d: #4c808b;
   --known: #59aebd;
   --going: #2a5f6c;
+  --white: #eef1ea;
+  --black: #2c454e;
+  --rim: transparent;
   --paper: #e8e4d2;
   --rule: #bfc4b5;
   --type-2: #4e5e5c;
@@ -367,11 +373,21 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 .plan dt { font-weight: 700; white-space: nowrap; }
 .plan dt mark { margin-left: -6px; }
 .odds { display: grid; gap: 8px; margin: 2px 0 6px; }
-.odd { display: grid; grid-template-columns: 9.5em 1fr 4.4em; gap: 10px; align-items: center; font-size: .9375rem; }
-.odd b { text-align: right; }
-.odd > i { height: 12px; background: var(--ground-2); }
-.odd > i > i { display: block; height: 100%; background: var(--known); }
-.odd + .odd > i > i { background: var(--bad); }
+.odd { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; align-items: center; font-size: .9375rem; }
+
+/* ---------- the evaluation bar ---------- */
+/* Lies down on a phone, with your side to the left, and stands beside the board where there is room (at the end). */
+.ev { position: relative; overflow: hidden; height: 22px; background: var(--black); }
+.ev > i { position: absolute; inset: 0; background: var(--white); transform: scaleX(var(--mine)); transform-origin: 0 0; transition: transform .35s ease-out; }
+.ev::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--rim); }
+.ev > b { position: absolute; top: 0; left: 8px; color: #0a2027; font-size: .8125rem; font-weight: 700; line-height: 22px; }
+.ev.far > b { right: 8px; left: auto; color: #fff; }
+.ev.flip { background: var(--white); }
+.ev.flip > i { background: var(--black); }
+.ev.flip > b { color: #fff; }
+.ev.flip.far > b { color: #0a2027; }
+.ev.off { visibility: hidden; }
+.play .ev.off { display: none; }
 
 /* ---------- Spill: setting up a game ---------- */
 .lobby form { display: grid; gap: 18px; margin-top: 14px; }
@@ -424,20 +440,25 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 
 /* ---------- the review of a game ---------- */
 .review .desk { --bs: min(100vw, max(240px, var(--vh) - 372px - var(--top) - var(--bot))); grid-template: "ask" "board" "curve" "moves" "say" "more" 1fr "act" / 100%; }
-.curve { position: relative; grid-area: curve; height: 52px; margin: 6px 14px 2px; cursor: pointer; touch-action: pan-y; }
+.review .ask { height: 54px; }         /* what the bar takes above the board, the header and the curve give back */
+.curve { position: relative; grid-area: curve; height: 42px; margin: 6px 14px 0; cursor: pointer; touch-action: pan-y; }
 .curve.off { visibility: hidden; }
 .curve svg, .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .curve path, .plot path { fill: none; vector-effect: non-scaling-stroke; }
-.curve .wash { fill: var(--known); fill-opacity: .16; }
-.curve .line, .plot .line { stroke: var(--known); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.curve .mid, .plot .mid { stroke: var(--line); stroke-width: 1; }
+.curve { background: var(--black); box-shadow: 0 0 0 1px var(--rim); }
+.curve .mine { fill: var(--white); }
+.curve.flip { background: var(--white); }
+.curve.flip .mine { fill: var(--black); }
+.curve .mid { stroke: var(--sq-d); stroke-width: 1; }
+.plot .line { stroke: var(--known); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plot .mid { stroke: var(--line); stroke-width: 1; }
 .curve i, .plot i { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .curve .at, .plot .at { top: 0; bottom: 0; width: 1px; border-radius: 0; background: var(--ink-2); transform: none; }
-.curve .flaw { width: 12px; height: 12px; border: 2px solid var(--ground); background: var(--bad); }
-.curve .now { width: 14px; height: 14px; border: 2px solid var(--ground); background: var(--ink); }
-.pct { text-align: right; line-height: 1.1; }
-.pct b { display: block; font-size: 1.25rem; font-weight: 800; }
-.pct span { color: var(--ink-2); font-size: .8125rem; }
+.curve .at { width: 2px; background: var(--sq-d); transform: translateX(-1px); }
+.curve .flaw { width: 12px; height: 12px; border: 2px solid #fff; background: #d2452f; }
+.curve .now { width: 16px; height: 16px; border: 3px solid #0a2027; background: var(--go); }
+.say-t { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; justify-content: space-between; }
+.was { color: var(--ink-2); font-size: 1rem; font-weight: 600; white-space: nowrap; }
 .links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .act .back1 { flex: 0 0 56px; }
 
@@ -569,17 +590,26 @@ dialog::backdrop { background: rgba(3, 18, 23, .62); }
     column-gap: 28px; justify-content: center; padding: 20px;
   }
   .ask, .say, .reading .say, .more { padding-right: 0; padding-left: 0; }
-  .ask { height: 76px; }
+  .ask, .review .ask { height: 76px; }
   .ask h1, .ask p { white-space: normal; }
   .reading .tr-b { animation: none; }
   .say, .reading .say { min-height: 104px; padding-top: 6px; }
   .act { position: static; padding: 0 0 16px; border: 0; }
   .tr-b { align-self: start; }
   .reading .bd-co { display: block; }
-  .review .desk { grid-template: "board ask" "board curve" "board say" "board more" "board act" "board moves" 1fr / var(--bs) minmax(300px, 420px); }
+  .review .desk {                           /* 42px: the bar and the space beside it */
+    --bs: min(var(--vh) - 48px - 40px - var(--top), 100vw - 432px, 680px);
+    grid-template: "board ask" "board curve" "board say" "board more" "board act" "board moves" 1fr / calc(var(--bs) + 42px) minmax(300px, 420px);
+  }
+  .review .tr-b { display: grid; grid-template-columns: 34px var(--bs); gap: 8px; width: auto; }
+  .tr-b > .ev, .play-b > .ev { height: auto; }
+  .tr-b > .ev > i, .play-b > .ev > i { transform: scaleY(var(--mine)); transform-origin: 0 100%; }
+  .tr-b > .ev > b, .play-b > .ev > b { top: auto; right: 0; bottom: 4px; left: 0; line-height: 1.4; text-align: center; white-space: nowrap; }
+  .tr-b > .ev.far > b, .play-b > .ev.far > b { top: 4px; right: 0; bottom: auto; left: 0; }
   .curve { height: 64px; margin: 4px 0 10px; }
   .play { display: grid; grid-template-columns: auto minmax(300px, 420px); gap: 28px; justify-content: center; padding: 20px; }
-  .play-b { width: min(var(--vh) - 160px, 100vw - 390px, 640px); margin: 0; }
+  .play-b { display: grid; grid-template-columns: 34px 1fr; gap: 8px; width: calc(min(var(--vh) - 160px, 100vw - 432px, 640px) + 42px); margin: 0; }
+  .play .ev.off { display: block; }         /* keeps its place, so the board does not move */
   .play-s { display: flex; flex-direction: column; }
   .tools { order: -1; }
   .tools, .play .note, .play .say { padding-right: 0; padding-left: 0; }
@@ -625,7 +655,8 @@ dialog::backdrop { background: rgba(3, 18, 23, .62); }
   .past .list:first-child { margin-top: 0; }
   .pgames { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
   .pgames > * + * { margin-top: 0; }
-  .play-b { width: min(var(--vh) - 190px, 100vw - var(--rail) - 400px, 640px); }
+  .review .desk { --bs: min(var(--vh) - 48px - 48px, 100vw - var(--rail) - 442px, 720px); }
+  .play-b { width: calc(min(var(--vh) - 190px, 100vw - var(--rail) - 442px, 640px) + 42px); }
   .toast { bottom: 28px; left: calc(50% + var(--rail) / 2); }
 
   /* the move list opens up into a score sheet of its own */

@@ -9,8 +9,8 @@
    and kept from release to release. */
 "use strict";
 
-const V = "?v=3";
-const CACHE = "trainer-v3";
+const V = "?v=4";
+const CACHE = "trainer-v4";
 const ENGINE = "trainer-engine-19";
 const PATIENCE = 3500;                  // ms before the saved copy steps in
 

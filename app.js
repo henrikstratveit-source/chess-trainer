@@ -567,13 +567,14 @@
     if (run.ex.kind === "d" && run.phase === "ask") pointOut();
     paint();
   }
-  function playOut(b, fen, line, done) {        // returns a function that stops it
+  function playOut(b, fen, line, done, step) {  // returns a function that stops it; step hears how many moves are out
     let i = 0, timer = setTimeout(on, 550);
     b.set(fen, { last: [], check: null });
     function on() {
       if (i >= line.length) { done(); return; }
       const m = line[i++];
       b.set(m.after, { last: [m.from, m.to], check: /[+#]$/.test(m.san) ? kingOf(m.after) : null });
+      if (step) step(i);
       timer = setTimeout(on, i < line.length ? 1000 : 2200);
     }
     return function () { clearTimeout(timer); };
@@ -594,11 +595,12 @@
     const mine = move(tried), want = "<b>" + move(book) + "</b>";
     if (!entry) { no("Ikke " + mine, "Spill " + want + "."); return true; }
     const alt = entry.alts.find(function (a) { return a.san === tried.replace(/[+#]/g, ""); });
-    const lost = alt ? entry.book.cp - alt.cp : null, better = want + " (" + N.cp(entry.book.cp) + ").";
+    const ev = function (cp) { return N.ev(run.game.turn() === "w" ? cp : -cp); };      // the file has them from your side
+    const lost = alt ? entry.book.cp - alt.cp : null, better = want + " (" + ev(entry.book.cp) + ").";
     if (!alt) no("Ikke " + mine, "Det er ikke blant de beste trekkene her. Spill " + better);
-    else if (lost <= 20) say("info", mine + " går også", "Det er like bra (" + N.cp(alt.cp) + "), men du har valgt " + better);
-    else if (lost <= 100) say("bad", mine + " er litt unøyaktig", "Det er spillbart (" + N.cp(alt.cp) + "), men bedre er " + better);
-    else no(mine + " koster mye", "Da står du " + N.cp(alt.cp) + ". Spill " + better);
+    else if (lost <= 20) say("info", mine + " går også", "Det er like bra (" + ev(alt.cp) + "), men du har valgt " + better);
+    else if (lost <= 100) say("bad", mine + " er litt unøyaktig", "Det er spillbart (" + ev(alt.cp) + "), men bedre er " + better);
+    else no(mine + " koster mye", "Da blir vurderingen " + ev(alt.cp) + ". Spill " + better);
     return !alt || lost > 100;
   }
 
@@ -658,6 +660,24 @@
     paint();
   }
 
+  // The evaluation bar, as on chess.com and in the broadcasts. White's share is light and black's is dark, your
+  // own side nearest you: at the bottom where the bar stands beside the board, to the left where it lies above it.
+  function bar(el, cp, flip, end) {     // cp: seen from white, or null to leave it empty; end: "1–0" and the like
+    if (!el.firstChild) {
+      el.classList.add("ev");
+      el.setAttribute("role", "img");
+      el.innerHTML = "<i></i><b></b>";
+    }
+    el.classList.toggle("off", cp === null);
+    if (cp === null) return;
+    const share = Math.abs(cp) >= 9000 || end ? (cp > 0 ? 100 : cp < 0 ? 0 : 50) : Coach.chance(cp), mine = flip ? 100 - share : share;
+    el.classList.toggle("flip", !!flip);
+    el.classList.toggle("far", mine < 50);        // the figure stands with the one who is ahead
+    el.style.setProperty("--mine", (mine / 100).toFixed(3));
+    el.lastChild.textContent = end || N.ev(cp);
+    el.setAttribute("aria-label", end ? "Partiet er slutt: " + end : "Vurdering " + N.ev(cp) + ". " + N.stands(cp));
+  }
+
   // ---------- what is said when an exercise is over ----------
   function outcome() {
     const ex = run.ex, s = ex.item && ex.item.src, tone = run.shown ? "info" : "ok";
@@ -673,7 +693,7 @@
         th ? "Motivet: " + th + "." : "");
     } else if (ex.kind === "m") {
       say(tone, answer(s, N.phrase(s.idea) || "var trekket"), onward(s));
-      more('<div id="tr-why"></div><div class="odds">' + odds("Før trekket ditt", s.cpBefore) + odds("Etter " + move(s.playedSan), s.cpAfter) + "</div>" + gameLink(s));
+      more('<div id="tr-why"></div><div class="odds">' + odds("Før trekket ditt", s.cpBefore, s.fen) + odds("Etter " + move(s.playedSan), s.cpAfter, s.fen) + "</div>" + gameLink(s));
       reason(s);
     } else if (ex.kind === "b") {
       const secs = run.secs ? run.secs.toFixed(1).replace(".", ",") + " sekunder" : "";
@@ -696,8 +716,10 @@
     return !rest ? "" : run.want.san === s.bestSan ? "Slik kan det fortsette: " + move(s.pv) : "Etter " + move(s.bestSan) + " kan det fortsette " + move(rest);
   }
   function result(r) { return r === "1/2-1/2" ? "½–½" : String(r).replace("-", "–"); }
-  function odds(label, cp) {
-    return '<div class="odd"><span>' + label + '</span><i class="od-t"><i style="width:' + N.chance(cp) + '%"></i></i><b>' + N.cp(cp) + "</b></div>";
+  function odds(label, cp, fen) {       // cp from your side, which is the side to move in fen
+    const black = fen.split(" ")[1] === "b", el = document.createElement("div");
+    bar(el, black ? -cp : cp, black);
+    return '<div class="odd"><span>' + label + "</span>" + el.outerHTML + "</div>";
   }
   function gameLink(s) {
     if (s.game) return '<button type="button" class="link" data-act="review" data-id="' + N.esc(s.game) + '" data-ply="' + s.ply + '">Se trekket i partiet' + icon("right") + "</button>";
@@ -922,7 +944,7 @@
 
     // below: what has not stuck yet, or (until there is any) the most expensive moves you have played
     const weak = weakKeys();
-    const price = function (k) { const s = item(k).src; return N.chance(s.cpBefore) - N.chance(s.cpAfter); };
+    const price = function (k) { const s = item(k).src; return Coach.chance(s.cpBefore) - Coach.chance(s.cpAfter); };
     const dear = pool("m").filter(function (k) { return level(k) !== "known"; }).sort(function (a, b) { return price(b) - price(a); });
     const keys = (weak.length ? weak : dear).slice(0, 6);
     $("id-more").hidden = !keys.length;
@@ -1219,7 +1241,7 @@
 
   window.App = {
     START: START, REP: REP, VIEWS: VIEWS, $: $, icon: icon, move: move, plural: plural, read: read, write: write, opening: opening,
-    uciOf: uciOf, within: within, kingOf: kingOf, targets: targets, drawMoves: drawMoves, wireMoves: wireMoves, playOut: playOut,
+    uciOf: uciOf, within: within, kingOf: kingOf, targets: targets, drawMoves: drawMoves, wireMoves: wireMoves, playOut: playOut, bar: bar,
     row: row, face: face, level: level, item: item, pool: pool, startQueue: startQueue, toast: toast, go: go,
     get view() { return view; },
     redraw: function () { VIEWS[view].draw(view); },

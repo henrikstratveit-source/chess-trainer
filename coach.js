@@ -264,31 +264,35 @@
 
   function mean(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
 
-  // Accuracy the way Lichess counts it: each move by how much winning chance it gave away, with more
-  // weight on the moves that were played while the game was swinging.
-  function accuracy(curve, first) {     // curve: winning chance for white after 0, 1, 2 ... moves
-    const n = curve.length - 1, size = Math.max(2, Math.min(8, Math.floor(n / 10))), acc = { w: [], b: [] };
-    for (let i = 0; i < n; i++) {
-      const c = (i % 2 === 0) === (first === "w") ? "w" : "b";
-      const drop = Math.max(0, c === "w" ? curve[i] - curve[i + 1] : curve[i + 1] - curve[i]);
-      const from = Math.max(0, Math.min(i - 1, curve.length - size)), win = curve.slice(from, from + size), avg = mean(win);
-      const swing = Math.sqrt(mean(win.map(function (v) { return (v - avg) * (v - avg); })));
-      acc[c].push([Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669)), Math.max(.5, Math.min(12, swing))]);
+  // Accuracy on chess.com's scale. Their formula is not public, so this one was fitted to the numbers they gave
+  // both players in 229 public games. On 100 other games it came within 5 points of theirs eight times out of
+  // ten, and was 2.7 points away on average. Each move counts by how much it gave away; when there was only one
+  // legal move, it does not count.
+  function accuracy(ev, first, forced) {        // ev: centipawns for white after 0, 1, 2 ... moves
+    const hold = function (cp) { return 100 / (1 + Math.exp(-0.0025 * Math.max(-1500, Math.min(1500, cp)))); };
+    const acc = { w: [], b: [] }, had = { w: 0, b: 0 };
+    for (let i = 0; i < ev.length - 1; i++) {
+      const c = (i % 2 === 0) === (first === "w") ? "w" : "b", gave = (hold(ev[i]) - hold(ev[i + 1])) * (c === "w" ? 1 : -1);
+      had[c]++;
+      if (!forced[i]) acc[c].push(Math.exp(-0.05 * Math.max(0, gave)));
     }
-    const total = function (a) {
-      if (!a.length) return null;
-      const w = a.reduce(function (s, x) { return s + x[1]; }, 0);
-      const weighted = a.reduce(function (s, x) { return s + x[0] * x[1]; }, 0) / w;
-      const harmonic = a.length / a.reduce(function (s, x) { return s + 1 / Math.max(1, x[0]); }, 0);
-      return Math.round((weighted + harmonic) / 2);
-    };
-    return { w: total(acc.w), b: total(acc.b) };
+    const total = function (c) { return !had[c] ? null : !acc[c].length ? 100 : Math.round(Math.max(0, Math.min(100, 229 * mean(acc[c]) - 127))); };
+    return { w: total("w"), b: total("b") };
+  }
+  function only(fen) { return new Chess(fen).moves().length === 1; }
+
+  // The same for a game that has been reviewed before: g as in games.js, with g.rev -> [you, them]
+  function rate(g) {
+    const c = new Chess(g.fen || START), first = c.turn(), sign = g.color === "w" ? 1 : -1;
+    const forced = g.sans.split(" ").map(function (s) { const one = c.moves().length === 1; c.move(s); return one; });
+    const acc = accuracy(g.rev.ev.map(function (cp) { return cp * sign; }), first, forced);
+    return [acc[g.color], acc[other(g.color)]];
   }
 
   // g: { sans: [...], color, fen (if it did not start from the beginning) }
   // o: { rank, tag, progress(0..1) }
   // -> { ev, acc, sum, bad } or null if it was called off.
-  //    ev    the evaluation after 0, 1, 2 ... moves, for you, in centipawns
+  //    ev    the evaluation after 0, 1, 2 ... moves, for you, in centipawns; a mate counts as 10000 minus the moves to it
   //    acc   [you, them]; sum: { b, m, i } big mistakes, mistakes, inaccuracies as [you, them]
   //    bad   your turning points: { i, fen, uci, san, best, bestSan, also, pv, re, cp0, cp1, mate0, mate1, kind, idea }
   //          kind as in why(), or "miss" when the point is what you did not take
@@ -338,10 +342,10 @@
       });
     }
     bad.sort(function (a, b) { return a.i - b.i; });
-    const acc = accuracy(curve, first), me = g.color, sign = me === "w" ? 1 : -1;
+    const acc = accuracy(at, first, line.map(function (m) { return only(m.before); })), me = g.color, sign = me === "w" ? 1 : -1;
     return {
-      ev: at.map(function (cp) { return Math.max(-1500, Math.min(1500, cp * sign)); }),
-      acc: [acc[me], acc[other(me)]], sum: sum, bad: bad,
+      ev: at.map(function (cp) { return sign * (Math.abs(cp) >= 9000 ? cp : Math.max(-1500, Math.min(1500, cp))); }),
+      acc: [acc[me], acc[other(me)]], sum: sum, bad: bad, v: 2,
     };
   }
 
@@ -371,6 +375,6 @@
 
   window.Coach = {
     LEVELS: LEVELS, reply: reply, chance: chance, why: why, point: point, compare: compare, review: review,
-    accuracy: accuracy, opening: opening, line: follow, sans: sans, START: START,
+    accuracy: accuracy, rate: rate, opening: opening, line: follow, sans: sans, START: START,
   };
 })();

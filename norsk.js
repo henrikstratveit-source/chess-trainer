@@ -57,16 +57,19 @@
         function (m, pre, lead, p, rest) { return pre + whole((lead || "") + figure(p) + rest); });
   }
 
-  // Centipawns from your side -> "+1,2" / "−0,8"; the data clamps mates to ±2000.
-  function cp(n) {
-    if (n == null) return "?";
-    if (n >= 2000) return "vinnende";
-    if (n <= -2000) return "tapt";
-    return (n < 0 ? "−" : "+") + (Math.abs(n) / 100).toFixed(1).replace(".", ",");
+  // An evaluation the way chess.com and the broadcasts write it, always seen from white: "+1,2" when white is
+  // ahead, "−0,8" when black is, "M3" / "−M3" for mate in three. A mate counts as 10000 minus the moves to it.
+  function ev(cp) {
+    const a = Math.abs(cp), sign = a < 5 ? "" : cp < 0 ? "−" : "+";
+    if (a >= 9000) return (cp < 0 ? "−" : "") + "M" + (10000 - a);
+    return sign + (a < 995 ? (a / 100).toFixed(1).replace(".", ",") : Math.round(a / 100));
   }
-
-  // Rough winning chance in percent (the curve Lichess uses), for the before/after bars.
-  function chance(n) { return Math.round(50 + 50 * (2 / (1 + Math.exp(-0.00368208 * n)) - 1)); }
+  // The same in words: "Hvit står litt bedre".
+  function stands(cp) {
+    const a = Math.abs(cp), who = cp > 0 ? "Hvit" : "Svart";
+    if (a >= 9000) return who + " setter matt i " + (10000 - a);
+    return a < 40 ? "Det står likt" : who + " står " + (a < 100 ? "litt bedre" : a < 250 ? "bedre" : a < 600 ? "klart best" : "til gevinst");
+  }
 
   function date(iso) {                  // "2026-06-02" -> "2. juni 2026"
     const p = String(iso).split("-");
@@ -83,7 +86,7 @@
   }
 
   window.Norsk = {
-    esc: esc, text: text, cp: cp, chance: chance, date: date, themes: themes,
+    esc: esc, text: text, ev: ev, stands: stands, date: date, themes: themes,
     phrase: function (s) { return PHRASE[s] || s || ""; },
     piece: function (type, definite) { return (PIECE[type] || ["brikke", "brikken"])[definite ? 1 : 0]; },
     square: function (sq, piece) {      // for screen readers: "e4, hvit bonde"

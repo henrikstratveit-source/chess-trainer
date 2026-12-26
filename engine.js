@@ -3,12 +3,13 @@
 /*
  * engine.js — Stockfish in a worker, behind one small door.
  *
- *   Engine.look(fen, { depth, ms, lines, only, rank, tag })  -> Promise<look | null>
+ *   Engine.look(fen, { depth, ms, lines, only, rank, tag, live })  -> Promise<look | null>
  *       look = { fen, depth, lines: [{ cp, mate, pv: ["e2e4", ...] }, ...] }, best line first
  *       cp    centipawns for the side to move; a mate counts as +-(10000 - moves to mate)
  *       mate  moves to mate (negative: you are the one being mated), or null
  *       only  a list of moves to consider ("how good is this one?")
  *       rank  2 someone is waiting | 1 soon | 0 in the background
+ *       live  called with the answer so far, each time the engine has seen one move further
  *   Engine.drop(tag)     forget everything asked under this tag; those promises give null
  *   Engine.warm()        start loading, so that the first answer comes at once
  *   Engine.can           false where it cannot run: opened as a file, or before iOS 16.4
@@ -107,6 +108,9 @@
     const n = +m[4], mate = m[3] === "mate" ? n : null;
     job.depth = +m[1];
     job.lines[m[2] - 1] = { cp: mate === null ? n : n > 0 ? 10000 - n : -10000 - n, mate: mate, pv: m[6].trim().split(" ") };
+    if (m[2] === "1" && !job.dropped) {
+      job.asks.forEach(function (a) { if (a.live) a.live({ fen: job.fen, depth: job.depth, lines: job.lines.slice(0, 1) }); });
+    }
   }
 
   function next() {
@@ -135,7 +139,7 @@
         j.rank = rank;
         if (j !== job) { queue.splice(queue.indexOf(j), 1); put(j); }
       }
-      j.asks.push({ tag: o.tag, done: done });
+      j.asks.push({ tag: o.tag, done: done, live: o.live });
       if (job && job !== j && job.rank < j.rank && !job.again && !job.dropped) {       // step aside, and start over afterwards
         job.again = true;
         worker.postMessage("stop");

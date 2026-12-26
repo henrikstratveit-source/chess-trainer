@@ -4,7 +4,8 @@
  * games.js — the games you have played: here against Stockfish, and on chess.com.
  *
  *   Games.list                newest first; Games.get(id), Games.add(game), Games.remove(id), Games.save()
- *   Games.fetch(name, anew)   new games from chess.com -> how many; throws an Error to be shown as it is.
+ *   Games.fetch(name, anew)   new games from chess.com -> { games, acc }: how many came, and how many we had that
+ *                             now have chess.com's accuracy; throws an Error to be shown as it is.
  *                             anew: another player than last time, whose games go out
  *   Games.review(ids, now)    go through these with the engine, one at a time, in the background; now: before the rest
  *   Games.busy                { id, part 0..1, left } while that is going on, else null
@@ -13,8 +14,9 @@
  *
  *   game = { id, src: "c" chess.com | "s" Stockfish, at: ms, color, opp, elo: [you, them], level,
  *            res: "w" | "d" | "l", how, tc, url, sans: "e4 e5 ...", fen (if it began somewhere else),
- *            sec: [seconds you spent], name, op, end: "<final position> <last move>", rev }
- *   rev  = what Coach.review() found
+ *            sec: [seconds you spent], name, op, end: "<final position> <last move>", rev, acc }
+ *   rev  = what Coach.review() found; rev.v 2: with accuracy on chess.com's scale
+ *   acc  = [you, them] as chess.com has it, once someone has had the game reviewed there; null: not when we last asked
  *
  * Everything stays on the device (localStorage "cpt_games"). chess.com is asked for nothing but the
  * public list of games of the name you typed in.
@@ -27,6 +29,11 @@
     let all = null;
     try { all = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* none, or storage off */ }
     Games.list = Array.isArray(all) ? all.filter(function (g) { return g && g.id && g.sans; }) : [];
+    const old = Games.list.filter(function (g) { return g.rev && g.rev.v !== 2; });
+    old.forEach(function (g) {          // reviewed when the accuracy was still worked out another way
+      try { g.rev.acc = window.Coach.rate(g); g.rev.v = 2; } catch (e) { /* left as it is */ }
+    });
+    if (old.length) save();
   }
   function save() {
     Games.list.sort(function (a, b) { return b.at - a.at; });
@@ -82,12 +89,13 @@
     if (x.rules !== "chess" || !x.pgn || !/^(rapid|blitz|daily)$/.test(x.time_class) || /\[SetUp "1"\]/.test(x.pgn)) return null;
     const color = x.white.username.toLowerCase() === name ? "w" : x.black.username.toLowerCase() === name ? "b" : null;
     if (!color) return null;
-    const me = color === "w" ? x.white : x.black, they = color === "w" ? x.black : x.white, p = parse(x.pgn);
+    const me = color === "w" ? x.white : x.black, they = color === "w" ? x.black : x.white, p = parse(x.pgn), a = x.accuracies;
     if (p.sans.length < 12) return null;
     return {
       id: "c" + String(x.url).split("/").pop(), src: "c", at: x.end_time * 1000, color: color, opp: they.username, elo: [me.rating, they.rating],
       res: me.result === "win" ? "w" : DRAWN.test(me.result) ? "d" : "l", how: me.result === "win" ? they.result : me.result,
       tc: x.time_class, url: x.url, sans: p.sans.join(" "), sec: spent(p.clocks, p.sans.length, x.time_control, color),
+      acc: a && a.white >= 0 && a.black >= 0 ? (color === "w" ? [a.white, a.black] : [a.black, a.white]) : null,
     };
   }
 
@@ -102,29 +110,39 @@
     return r.json();
   }
 
+  function monthOf(g) {                 // "2026/11": the archive a game is in goes by the time in California
+    return new Date(g.at).toLocaleDateString("sv-SE", { timeZone: "America/Los_Angeles" }).slice(0, 7).replace("-", "/");
+  }
+
   Games.fetch = async function (name, anew) {
     const id = name.trim().toLowerCase();
     if (!/^[\w-]{2,40}$/.test(id)) throw new Error("Skriv brukernavnet slik det står på chess.com.");
     const months = (await ask(API + id + "/games/archives", name)).archives || [];
-    const known = new Set(anew ? [] : Games.list.map(function (g) { return g.id; })), fresh = [];
-    const first = anew || !Games.list.some(function (g) { return g.src === "c"; });
-    // Newest month first; stop at a game we already have, or when there is enough to begin with.
-    for (let i = months.length - 1, seen = false; i >= 0 && i >= months.length - 4 && !seen && fresh.length < FIRST; i--) {
+    const known = new Map(anew ? [] : Games.list.filter(function (g) { return g.src === "c"; }).map(function (g) { return [g.id, g]; }));
+    const fresh = [], first = !known.size;
+    // The accuracy comes when someone has the game reviewed on chess.com, so ask again for a month or so.
+    const lacks = function (g) { return !g.acc && (g.acc === undefined || Date.now() - g.at < 35 * 864e5); };
+    let seen = false, accs = 0;         // seen: we have come to the games we already have, so older ones were left out on purpose
+    for (let i = months.length - 1; i >= 0 && i >= months.length - 4; i--) {              // newest month first
       if (!/^https:\/\/api\.chess\.com\//.test(months[i])) break;
+      const want = Array.from(known.values()).filter(function (g) { return lacks(g) && months[i].slice(-7) === monthOf(g); });
+      if ((seen || fresh.length >= FIRST) && !want.length) continue;
       const games = (await ask(months[i], name)).games || [];
-      for (let k = games.length - 1; k >= 0 && fresh.length < (first ? FIRST : 60); k--) {
-        const g = convert(games[k], id);
-        if (!g) continue;
-        if (known.has(g.id)) { seen = true; break; }
-        fresh.push(g);
+      for (let k = games.length - 1; k >= 0; k--) {
+        const g = convert(games[k], id), had = g && known.get(g.id);
+        if (had) {
+          seen = true;
+          if (g.acc && lacks(had)) { had.acc = g.acc; accs++; }
+        } else if (g && !seen && fresh.length < (first ? FIRST : 60)) fresh.push(g);
       }
     }
+    known.forEach(function (g) { g.acc = g.acc || null; });
     if (anew) Games.list = Games.list.filter(function (g) { return g.src !== "c"; });
     const n = Games.list.length;
     fresh.reverse().forEach(function (g) { try { Games.add(g); } catch (e) { /* a game chess.js cannot follow */ } });
     const added = Games.list.length - n;
     save();
-    return added;
+    return { games: added, acc: accs };
   };
 
   // ==================== the review, in the background ====================
