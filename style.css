@@ -285,7 +285,7 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 .mv-list > * { flex: none; }
 .mv-list .no { padding: 0 1px 0 8px; color: var(--ink-2); font-size: .9375rem; }
 .mv-list .gap { display: none; }
-.mv { min-height: 32px; padding: 0 6px; border-radius: 2px; font-weight: 600; white-space: nowrap; }
+.mv { min-width: 32px; min-height: 32px; padding: 0 6px; border-radius: 2px; font-weight: 600; white-space: nowrap; }
 .mv[aria-current] { background: var(--go); color: var(--on-go); }
 .mv em { margin-left: 1px; color: var(--bad); font-style: normal; font-weight: 800; }
 .mv[aria-current] em { color: #a3200f; }
@@ -340,7 +340,7 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 .more:empty { padding: 0; }
 .more > .link:first-child { margin-left: 32px; }      /* in line with the text above it */
 .more .link { color: var(--blue); }
-#tr-why:not(:empty) { margin-top: 10px; }
+#tr-why:not(:empty) { margin-bottom: 14px; }
 .act {
   position: sticky; z-index: 4; bottom: 0; display: flex; gap: 10px;
   padding: 8px 14px calc(8px + var(--bot)); border-top: 1px solid var(--line); background: var(--ground);
@@ -386,12 +386,12 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 .lobby .btn.go { justify-content: space-between; min-height: 58px; font-size: 1.1875rem; }
 .lobby .btn:not(.go) { background: var(--field-2); color: var(--on-field); }
 .lobby .seg input:checked + span { background: var(--on-field); color: #0a2027; }
-.lobby .seg input:disabled:not(:checked) + span { opacity: .45; }
+.lobby .seg input:disabled:not(:checked) + span { opacity: .7; cursor: default; }
 .lobby input:focus-visible + span, .lobby input:focus-visible + i { outline: 3px solid var(--go); outline-offset: 2px; }
 .rank { display: grid; grid-template-columns: repeat(10, 1fr); }          /* the levels are one rank of the board */
 .rank input { position: absolute; opacity: 0; pointer-events: none; }
 .rank span { display: grid; place-items: center; height: 46px; background: var(--sq-l); color: #0a2027; font-size: 1.0625rem; font-weight: 700; cursor: pointer; }
-.rank label:nth-child(even) span { background: var(--sq-d); }
+.rank label:nth-child(even) span { background: #5b919c; }         /* as in the light theme: the figure has to stand out */
 .rank label.beaten span { box-shadow: inset 0 -5px 0 #0b8652; }
 .rank input:checked + span { background: var(--go); }
 .sw { display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
@@ -437,7 +437,7 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 .curve .now { width: 14px; height: 14px; border: 2px solid var(--ground); background: var(--ink); }
 .pct { text-align: right; line-height: 1.1; }
 .pct b { display: block; font-size: 1.25rem; font-weight: 800; }
-.pct span { color: var(--ink-2); font-size: .75rem; }
+.pct span { color: var(--ink-2); font-size: .8125rem; }
 .links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .act .back1 { flex: 0 0 56px; }
 
@@ -481,6 +481,8 @@ mark { padding: 1px 6px; border-radius: 2px; background: var(--go); color: var(-
 .need .on { background: var(--known); box-shadow: none; }
 #b-weak { width: 100%; margin-top: 16px; }
 .prog .note { margin-top: 6px; font-size: 1rem; }
+.prog .keep { grid-column: 1 / -1; margin-top: 28px; color: var(--ink-2); }
+.keep .link { display: inline; min-height: 0; margin: -12px 0; padding: 12px 0; color: var(--blue); }
 .bars { display: grid; gap: 10px; margin-top: 16px; }
 .barr { display: grid; grid-template-columns: 8.2em 1fr 3.4em; gap: 10px; align-items: center; }
 .barr > i { height: 12px; background: var(--ground-2); }
@@ -631,7 +633,7 @@ dialog::backdrop { background: rgba(3, 18, 23, .62); }
   .mv-list { grid-row: 2; grid-column: 1 / -1; display: grid; grid-template-columns: 40px 1fr 1fr; align-content: start; max-height: 220px; padding: 0; overflow: auto; -webkit-mask-image: none; mask-image: none; }
   .mv-list .no { padding: 0; }
   .mv-list .gap { display: block; }
-  .mv { justify-self: start; }
+  .mv { justify-self: start; min-width: 0; }
 }
 
 @media (hover: hover) and (min-width: 900px) {

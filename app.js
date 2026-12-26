@@ -412,6 +412,7 @@
     } else if (ply.mine) {
       run.phase = "ask";
       run.hinted = false;
+      think();
     } else {
       run.phase = "wait";
       later(run.pos ? 550 : 450, function () {
@@ -421,6 +422,13 @@
       });
     }
     paint();
+  }
+
+  // The engine looks at the position while you do, so that it can say at once why a move is wrong.
+  function think() {
+    const kind = run.ex.kind, fen = run.game.fen(), o = { depth: 14, ms: 900, rank: 1, tag: "trainer" };
+    if (kind === "m") Coach.compare(Engine.look, fen, run.ex.item.src.played, o);
+    else if (kind === "b" || kind === "t") Engine.look(fen, o);
   }
 
   function play(m) {
@@ -664,16 +672,15 @@
       say(tone, run.shown ? "Slik var løsningen" : run.failed ? "Der satt den" : "Løst på første forsøk",
         th ? "Motivet: " + th + "." : "");
     } else if (ex.kind === "m") {
-      say(tone, answer(s, N.phrase(s.idea) || "var trekket"), s.pv && s.pv.indexOf(" ") > 0 ? "Slik kan det fortsette: " + move(s.pv) : "");
-      more('<div class="odds">' + odds("Før trekket ditt", s.cpBefore) + odds("Etter " + move(s.playedSan), s.cpAfter) + "</div>" +
-        '<div id="tr-why"></div>' + gameLink(s));
+      say(tone, answer(s, N.phrase(s.idea) || "var trekket"), onward(s));
+      more('<div id="tr-why"></div><div class="odds">' + odds("Før trekket ditt", s.cpBefore) + odds("Etter " + move(s.playedSan), s.cpAfter) + "</div>" + gameLink(s));
       reason(s);
     } else if (ex.kind === "b") {
       const secs = run.secs ? run.secs.toFixed(1).replace(".", ",") + " sekunder" : "";
       const time = run.shown || run.failed || !secs ? "" : run.secs <= 5 ? "Lynraskt: " + secs + ". " : "Løst på " + secs + ". ";
       say(tone, answer(s, /#$/.test(s.bestSan) ? "setter matt" : N.phrase(s.theme)),
         time + (s.found ? "Du så det i partiet også." : "I partiet spilte du " + move(s.playedSan) + "."));
-      more((s.pv.indexOf(" ") > 0 ? "<p>Slik kan det fortsette: " + move(s.pv) + "</p>" : "") + gameLink(s));
+      more((onward(s) ? "<p>" + onward(s) + "</p>" : "") + gameLink(s));
     } else {
       const pct = run.tries ? Math.round(100 * run.hits / run.tries) : 0;
       say("ok", "Du fant " + run.hits + " av " + run.tries + " trekk (" + pct + " %)",
@@ -683,6 +690,10 @@
   function answer(s, what) {            // "Nf3 vinner en bonde", or the other good move you found
     const found = run.want.san;
     return found === s.bestSan || /#$/.test(found) ? move(found) + " " + N.esc(what) : move(found) + " er like bra som " + move(s.bestSan);
+  }
+  function onward(s) {                  // the line after the move, as stored with the exercise
+    const rest = (s.pv || "").split(" ").slice(1).join(" ");
+    return !rest ? "" : run.want.san === s.bestSan ? "Slik kan det fortsette: " + move(s.pv) : "Etter " + move(s.bestSan) + " kan det fortsette " + move(rest);
   }
   function result(r) { return r === "1/2-1/2" ? "½–½" : String(r).replace("-", "–"); }
   function odds(label, cp) {
