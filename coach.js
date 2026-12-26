@@ -265,8 +265,8 @@
   function mean(a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; }
 
   // Accuracy on chess.com's scale. Their formula is not public, so this one was fitted to the numbers they gave
-  // both players in 229 public games. On 100 other games it came within 5 points of theirs eight times out of
-  // ten, and was 2.7 points away on average. Each move counts by how much it gave away; when there was only one
+  // both players in 229 public games. On 105 other games it came within 5 points of theirs eight times out of
+  // ten, and was 2.8 points away on average. Each move counts by how much it gave away; when there was only one
   // legal move, it does not count.
   function accuracy(ev, first, forced) {        // ev: centipawns for white after 0, 1, 2 ... moves
     const hold = function (cp) { return 100 / (1 + Math.exp(-0.0025 * Math.max(-1500, Math.min(1500, cp)))); };

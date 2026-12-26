@@ -59,8 +59,8 @@ søylen med +1,2 er `cc1e5d3`. Vil brukeren bare dit og ikke helt tilbake, bruk 
 - Vurderinger vises som på chess.com, alltid sett fra hvit: +1,2 er bra for hvit, −0,8 for svart. I dataene
   er de lagret fra brukerens side. `Norsk.ev()` og `App.bar()` vil ha dem fra hvit.
 - Nøyaktigheten: har chess.com regnet den ut, vises tallet deres (`acc` på partiet, kommer med hentingen).
-  Ellers regner appen selv, med en formel som er tilpasset 229 partier der tallet deres er kjent. På 100 andre
-  partier bommet den med 2,7 poeng i snitt, så for partier derfra står det «ca.». Mer avanserte formler og
+  Ellers regner appen selv, med en formel som er tilpasset 229 partier der tallet deres er kjent. På 105 andre
+  partier bommet den med 2,8 poeng i snitt, så for partier derfra står det «ca.». Mer avanserte formler og
   dypere regning ble prøvd og traff ikke bedre.
 
 ## På brukerens enhet
