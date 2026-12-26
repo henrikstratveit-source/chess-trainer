@@ -23,10 +23,9 @@
   const SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
   const SILENCE = 15000;                // ms without a word from a searching engine: it has died
 
-  const can = (function () {
+  const can = (function () {            // really build the tiny module: it throws where that is too old, or not allowed
     try {
-      return typeof Worker === "function" && location.protocol !== "file:" &&
-        typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array(SIMD));
+      return typeof Worker === "function" && location.protocol !== "file:" && !!new WebAssembly.Module(new Uint8Array(SIMD));
     } catch (e) { return false; }
   })();
 
