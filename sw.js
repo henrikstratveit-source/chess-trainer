@@ -1,84 +1,52 @@
 /* Chess Trainer — service worker.
-   Strategy:
-     - same-origin (the app + its data files): network-first, cache fallback.
-       You always get the freshest pushed version when online, and the app
-       still opens offline.
-     - cdn.jsdelivr.net (chess.js / cm-chessboard, versioned URLs): cache-first,
-       since those URLs are immutable. This is what makes the board work offline.
-*/
+   Network first for every file, so a push shows up the next time the app is opened. The cache is
+   for when there is no network, or one so slow that the copy from last time is the better answer.
+
+   A new release: raise V here and every "?v=" in index.html to the same number. That way a phone
+   never runs new code with an old stylesheet, or the other way round. */
 "use strict";
 
-const CACHE = "trainer-v1";
+const V = "?v=2";
+const CACHE = "trainer-v2";
+const PATIENCE = 3500;                  // ms before the saved copy steps in
 
-const SHELL = [
-  "./",
-  "index.html",
-  "style.css",
-  "app.js",
-  "storage.js",
-  "lines.js",
-  "puzzles.js",
-  "my-mistakes.js",
-  "line-evals.js",
-  "blunder-drills.js",
-  "model-games.js",
-  "manifest.webmanifest",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-];
+const SHELL = ["./", "lib/schibsted-grotesk.woff2", "lib/figurine.woff2"].concat([
+  "manifest.webmanifest", "style.css",
+  "lib/chess.js", "lib/pieces.js",
+  "storage.js", "lines.js", "line-evals.js", "puzzles.js", "my-mistakes.js", "blunder-drills.js", "model-games.js",
+  "norsk.js", "board.js", "app.js",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
+].map(function (f) { return f + V; }));
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () {
-      return self.skipWaiting();
-    })
-  );
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: "reload" }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
-        .map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
-  );
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
 });
 
 self.addEventListener("fetch", function (e) {
-  if (e.request.method !== "GET") return;
-  const url = new URL(e.request.url);
-
-  // CDN libraries: immutable versioned URLs -> cache-first.
-  if (url.hostname === "cdn.jsdelivr.net") {
-    e.respondWith(
-      caches.open(CACHE).then(function (c) {
-        return c.match(e.request).then(function (hit) {
-          if (hit) return hit;
-          return fetch(e.request).then(function (res) {
-            if (res && res.ok) c.put(e.request, res.clone());
-            return res;
-          });
-        });
-      })
-    );
-    return;
-  }
-
-  // The app itself: network-first so a git push updates the phone next load.
-  if (url.origin === self.location.origin) {
-    e.respondWith(
-      fetch(e.request).then(function (res) {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        }
-        return res;
-      }).catch(function () {
-        return caches.match(e.request).then(function (hit) {
-          return hit || caches.match("index.html");
-        });
-      })
-    );
-  }
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(answer(e.request));
 });
+
+async function answer(request) {
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(request);
+  const network = fetch(request.url, { cache: "no-cache" }).then(function (res) {
+    if (res.ok) cache.put(request, res.clone());
+    return res;
+  });
+  try {
+    if (!saved) return await network;
+    return await Promise.race([network, new Promise(function (r) { setTimeout(r, PATIENCE, saved); })]);
+  } catch (err) {                       // offline
+    return saved || await cache.match(request, { ignoreSearch: true }) ||
+      (request.mode === "navigate" ? await cache.match("./") : null) || Response.error();
+  }
+}

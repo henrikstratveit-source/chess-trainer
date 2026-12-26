@@ -55,31 +55,31 @@
 window.REPERTOIRE = {
   ruy_lopez: {
     id: "ruy_lopez",
-    name: "Ruy Lopez",
+    name: "Spansk",
     userColor: "w",
     startFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     tree: [
-      { san: "e4", idea: "Grab the center and open lines for the bishop and queen.", children: [
+      { san: "e4", idea: "Ta sentrum og åpne linjer for løperen og dronningen.", children: [
         { san: "e5", children: [
-          { san: "Nf3", idea: "Develop with tempo, attacking the e5-pawn.", children: [
+          { san: "Nf3", idea: "Utvikle med tempo og angrip bonden på e5.", children: [
             { san: "Nc6", children: [
-              { san: "Bb5", idea: "The Ruy Lopez — pressure the knight that guards e5.", children: [
+              { san: "Bb5", idea: "Dette er spansk: legg press på springeren som dekker e5.", children: [
 
                 /* ============== Morphy Defence: 3...a6 ============== */
-                { san: "a6", name: "Morphy Defence", children: [
-                  { san: "Ba4", idea: "Keep the bishop on the a4–e8 line rather than trading on c6.", children: [
+                { san: "a6", name: "Morphy-forsvaret", children: [
+                  { san: "Ba4", idea: "Behold løperen på diagonalen a4–e8 i stedet for å bytte på c6.", children: [
                     { san: "Nf6", children: [
-                      { san: "O-O", idea: "Castle; e4 is poisoned — 5...Nxe4 6.d4! rips open the center.", children: [
+                      { san: "O-O", idea: "Roker. Bonden på e4 er forgiftet: 5...Nxe4 6.d4! river opp sentrum.", children: [
 
                         /* 5...Be7 — Closed Ruy */
-                        { san: "Be7", name: "Closed Ruy", children: [
-                          { san: "Re1", idea: "Defend e4 and prepare the c3–d4 center.", children: [
+                        { san: "Be7", name: "Lukket spansk", children: [
+                          { san: "Re1", idea: "Dekk e4 og gjør klart for sentrum med c3 og d4.", children: [
                             { san: "b5", children: [
-                              { san: "Bb3", idea: "Park the bishop on the a2–g8 diagonal, eyeing f7.", children: [
+                              { san: "Bb3", idea: "Sett løperen på diagonalen a2–g8, med blikk mot f7.", children: [
                                 { san: "d6", children: [
-                                  { san: "c3", idea: "Build the big pawn center; the classic Closed Ruy plan with d4.", children: [
+                                  { san: "c3", idea: "Bygg et stort bondesentrum. Den klassiske planen er c3 fulgt av d4.", children: [
                                     { san: "O-O", children: [
-                                      { san: "h3", idea: "Stop ...Bg4 before playing d4 — the main Closed Ruy tabiya.", plan: { structure: "Closed Ruy: your big e4 centre vs Black's ...b5/...d6 queenside space.", play: "Reroute the knight Nb1–d2–f1–g3 toward the kingside, then prepare d4; your pieces aim at f5/h5 for a kingside build-up.", break: "d4 in the centre — now that ...Bg4 is ruled out.", watch: "Black hits back with ...Na5 (chasing your bishop) and ...c5 — answer with d4 and Nf1–g3." }, children: [] }
+                                      { san: "h3", idea: "Stopp ...Bg4 før du spiller d4. Dette er hovedstillingen i lukket spansk.", plan: { structure: "Lukket spansk: ditt store sentrum mot svarts plass på dronningfløyen med ...b5 og ...d6.", play: "Flytt springeren Nb1–d2–f1–g3 over mot kongefløyen, og gjør klart for d4. Brikkene dine sikter mot f5 og h5.", break: "d4 i sentrum, nå som ...Bg4 er stoppet.", watch: "Svart slår tilbake med ...Na5, som jager løperen din, og ...c5. Svar med d4 og Nf1–g3." }, children: [] }
                                     ] }
                                   ] }
                                 ] }
@@ -89,14 +89,14 @@ window.REPERTOIRE = {
                         ] },
 
                         /* 5...Nxe4 — Open Ruy */
-                        { san: "Nxe4", name: "Open Ruy", children: [
-                          { san: "d4", idea: "Open the center while the e4-knight is loose — don't rush to win it back.", children: [
+                        { san: "Nxe4", name: "Åpen spansk", children: [
+                          { san: "d4", idea: "Åpne sentrum mens springeren på e4 står løst. Ikke ha det travelt med å vinne bonden tilbake.", children: [
                             { san: "b5", children: [
-                              { san: "Bb3", idea: "Keep the strong bishop; pressure on f7 is coming.", children: [
+                              { san: "Bb3", idea: "Behold den sterke løperen. Presset mot f7 kommer.", children: [
                                 { san: "d5", children: [
-                                  { san: "dxe5", idea: "Fix Black's center; the e5-pawn cramps and the d-file opens.", children: [
+                                  { san: "dxe5", idea: "Avklar sentrum. Bonden på e5 tar plass fra svart, og d-linjen åpnes.", children: [
                                     { san: "Be6", children: [
-                                      { san: "c3", idea: "Solidify the center and prepare Nbd2–b3 to challenge the e4-knight.", plan: { structure: "Open Ruy: you hold the e5 wedge and the bishop pair; Black has an active e4-knight and a ...d5 pawn.", play: "Play Nbd2–b3 to pressure the e4-knight and d5; the b3-bishop eyes f7, and a4 pries open the queenside.", break: "f3 to challenge the e4-knight, or a4 against ...b5.", watch: "The e4-knight is well placed — respect ...Bc5 and ...f5 ideas before trying to win it." }, children: [] }
+                                      { san: "c3", idea: "Sikre sentrum og gjør klart for Nbd2, som utfordrer springeren på e4.", plan: { structure: "Åpen spansk: du har en sterk bonde på e5. Svart har en aktiv springer på e4 og en bonde på d5.", play: "Spill Nbd2 for å utfordre springeren på e4. Løperen på b3 ser mot d5 og f7, og a4 åpner dronningfløyen.", break: "f3 for å utfordre springeren på e4, eller a4 mot ...b5.", watch: "Springeren på e4 står godt. Ha respekt for ...Bc5 og ...f5 før du prøver å vinne den." }, children: [] }
                                     ] }
                                   ] }
                                 ] }
@@ -106,10 +106,10 @@ window.REPERTOIRE = {
                             /* 6...exd4?! — the greedy pawn-grab. Black snatches the centre pawn while
                                still uncastled; the open e-file with the king on e8 is fatal to the
                                whole idea (engine: White ≈ +1.3) */
-                            { san: "exd4", name: "Suboptimal: 6...exd4", children: [
-                              { san: "Re1", idea: "Black took the pawn but left his king on e8 — Re1 pins the e4-knight down the open e-file, so Black is forced to block with ...d5.", children: [
+                            { san: "exd4", name: "Straff 6...exd4", children: [
+                              { san: "Re1", idea: "Svart tok bonden, men kongen står igjen på e8. Re1 binder springeren på e4 i den åpne e-linjen, så svart må dekke med ...d5.", children: [
                                 { san: "d5", children: [
-                                  { san: "Nxd4", idea: "Calmly take the pawn back. You're castled and fully developed, Black is neither, and the e4-knight is still a target — a clear, comfortable edge. (Stockfish: about +1.3.)", evalCp: 132, children: [] }
+                                  { san: "Nxd4", idea: "Ta bonden rolig tilbake. Du har rokert og ligger foran i utvikling, og springeren på e4 er fortsatt et mål. En klar og behagelig fordel. (Stockfish: ca. +1,3.)", evalCp: 132, children: [] }
                                 ] }
                               ] }
                             ] }
@@ -119,12 +119,12 @@ window.REPERTOIRE = {
                         /* 5...Bc5?! — the bishop looks active but it's a target. White builds
                            the c3/d4 centre, hits the bishop, and ends with a clear space edge
                            (engine: White ≈ +1.4). Played by real opponents in your games. */
-                        { san: "Bc5", name: "Suboptimal: 5...Bc5", children: [
-                          { san: "c3", idea: "Prepare d4 — the c5-bishop is exposed, so take the centre and kick it.", children: [
+                        { san: "Bc5", name: "Straff 5...Bc5", children: [
+                          { san: "c3", idea: "Gjør klart for d4. Løperen på c5 står utsatt, så ta sentrum og jag den.", children: [
                             { san: "d6", children: [
-                              { san: "d4", idea: "Strike the centre; the d4-pawn hits the c5-bishop and grabs space.", children: [
+                              { san: "d4", idea: "Slå til i sentrum. Bonden på d4 angriper løperen på c5 og tar plass.", children: [
                                 { san: "exd4", children: [
-                                  { san: "cxd4", idea: "Recapture toward the centre — d4 attacks the bishop and you have a powerful e4/d4 duo with a clear space and development lead. (Stockfish: about +1.4.)", evalCp: 139, children: [] }
+                                  { san: "cxd4", idea: "Slå tilbake mot sentrum. Bonden på d4 angriper løperen, og du har et sterkt sentrum med e4 og d4, mer plass og forsprang i utvikling. (Stockfish: ca. +1,4.)", evalCp: 139, children: [] }
                                 ] }
                               ] }
                             ] }
@@ -134,12 +134,12 @@ window.REPERTOIRE = {
                         /* 5...d5?! — strikes the centre but simply drops the e5-pawn. White
                            grabs it and, with Black's king stuck in the middle, keeps winning
                            material and time (engine: White ≈ +2.4). From your real games. */
-                        { san: "d5", name: "Suboptimal: 5...d5", children: [
-                          { san: "Nxe5", idea: "Take the free pawn — ...d5 hangs e5, and your knight sits deep in Black's position with the c6-knight loose.", children: [
+                        { san: "d5", name: "Straff 5...d5", children: [
+                          { san: "Nxe5", idea: "Ta den gratis bonden. Etter ...d5 er springeren på c6 bundet, så e5 står udekket, og springeren din kommer dypt inn i svarts stilling.", children: [
                             { san: "Bd7", children: [
-                              { san: "Nxd7", idea: "Snap off the bishop while Black's king is still stuck in the centre — you stay up material with the initiative.", children: [
+                              { san: "Nxd7", idea: "Slå løperen mens svarts konge fortsatt står i sentrum. Du beholder merbonden og initiativet.", children: [
                                 { san: "Qxd7", children: [
-                                  { san: "e5", idea: "Kick the f6-knight and clamp the centre — a healthy pawn up with the bishop pair and a big development lead. (Stockfish: about +2.4.)", evalCp: 243, children: [] }
+                                  { san: "e5", idea: "Jag springeren på f6 og ta grep om sentrum. Du er en sunn bonde opp, har løperparet og ligger foran i utvikling. (Stockfish: ca. +2,4.)", evalCp: 243, children: [] }
                                 ] }
                               ] }
                             ] }
@@ -152,12 +152,12 @@ window.REPERTOIRE = {
                     /* 4...b5 — an early ...b5/...Bb7 (Archangelsk-style). A real main line your
                        opponents reach here; play a solid d3 setup and keep e4 defended.
                        From your real games (engine ≈ +0.4, a normal Ruy edge). */
-                    { san: "b5", name: "Archangelsk-style", children: [
-                      { san: "Bb3", idea: "Retreat to b3 onto the a2–g8 diagonal, eyeing f7; Black's early ...b5 has loosened the queenside.", children: [
+                    { san: "b5", name: "Arkhangelsk-oppsett", children: [
+                      { san: "Bb3", idea: "Trekk tilbake til b3 på diagonalen a2–g8, med blikk mot f7. Svarts tidlige ...b5 har svekket dronningfløyen.", children: [
                         { san: "Bb7", children: [
-                          { san: "O-O", idea: "Castle; Black's ...Bb7 aims at e4 from behind the c6-knight, so you'll prop e4 up with d3.", children: [
+                          { san: "O-O", idea: "Roker. Løperen på b7 sikter mot e4 bak springeren på c6, så du støtter e4 med d3.", children: [
                             { san: "Nf6", children: [
-                              { san: "d3", idea: "Quietly defend e4 and prepare Nbd2, Re1, c3 and d4 — a solid, comfortable setup against the early ...b5/...Bb7.", plan: { structure: "Archangelsk-style Ruy: Black has played an early ...b5 and ...Bb7, the bishop aiming at e4 from behind the c6-knight.", play: "Defend e4 with d3, develop Nbd2 and Re1, add c3 and a3, then expand with d4 once you're fully coordinated.", break: "d4 in the centre when ready — play a3 first if Black tries ...b4.", watch: "Mind ...Na5 hitting your b3-bishop and ...Nd4 / ...Bc5 ideas; keep e4 solid." }, children: [] }
+                              { san: "d3", idea: "Dekk e4 i ro og mak og gjør klart for Nbd2, Re1, c3 og d4. Et solid oppsett mot tidlig ...b5 og ...Bb7.", plan: { structure: "Arkhangelsk-oppsett: svart har spilt tidlig ...b5 og ...Bb7, og løperen sikter mot e4 bak springeren på c6.", play: "Dekk e4 med d3, utvikle Nbd2 og Re1, legg til c3 og a3, og utvid med d4 når alt er på plass.", break: "d4 i sentrum når du er klar. Spill a3 først hvis svart prøver ...b4.", watch: "Se opp for ...Na5 mot løperen på b3 og ideer med ...Nd4 og ...Bc5. Hold e4 solid." }, children: [] }
                             ] }
                           ] }
                         ] }
@@ -167,18 +167,18 @@ window.REPERTOIRE = {
                 ] },
 
                 /* ============== Berlin Defence: 3...Nf6 ============== */
-                { san: "Nf6", name: "Berlin Defence", children: [
-                  { san: "O-O", idea: "Main line — offer e4; grabbing it drops Black into a passive endgame.", children: [
+                { san: "Nf6", name: "Berlinerforsvaret", children: [
+                  { san: "O-O", idea: "Hovedvarianten. Du tilbyr bonden på e4. Tar svart den, ender det ofte i et litt passivt sluttspill for svart.", children: [
                     { san: "Nxe4", children: [
-                      { san: "d4", idea: "Strike the center at once before Black consolidates.", children: [
+                      { san: "d4", idea: "Slå til i sentrum med en gang, før svart får samlet seg.", children: [
                         { san: "Nd6", children: [
-                          { san: "Bxc6", idea: "Wreck Black's pawns and steer into the Berlin endgame.", children: [
+                          { san: "Bxc6", idea: "Ødelegg bondestrukturen til svart og styr mot Berlin-sluttspillet.", children: [
                             { san: "dxc6", children: [
-                              { san: "dxe5", idea: "Gain space; the d6-knight is clumsy and e5 cramps Black.", children: [
+                              { san: "dxe5", idea: "Ta plass. Springeren på d6 står klønete, og bonden på e5 klemmer svart.", children: [
                                 { san: "Nf5", children: [
-                                  { san: "Qxd8+", idea: "Trade queens — the Berlin endgame, where structure beats the bishops.", children: [
+                                  { san: "Qxd8+", idea: "Bytt dronninger. Dette er Berlin-sluttspillet, der bondestrukturen din veier opp for svarts løperpar.", children: [
                                     { san: "Kxd8", children: [
-                                      { san: "Nc3", idea: "Develop and lean on your kingside pawn majority.", plan: { structure: "Berlin endgame: queens are off; you have a 4-v-3 kingside majority, Black the bishop pair and doubled c-pawns.", play: "Play h3, Be3/Bf4 and Rd1, march the king to e2 to centralise, restrain the bishops and roll the kingside pawns.", break: "f4–f5 (or e6) to mobilise the majority into a passed pawn.", watch: "Keep ...Bf5/...Bg4 passive — if Black's bishops get active, the bishop pair starts to bite." }, children: [] }
+                                      { san: "Nc3", idea: "Utvikle og støtt deg på bondeflertallet på kongefløyen.", plan: { structure: "Berlin-sluttspillet: dronningene er borte. Du har fire bønder mot tre på kongefløyen. Svart har løperparet, men dobbeltbonde på c-linjen.", play: "Spill h3, Be3 eller Bf4 og Rd1, før kongen til e2, hold løperne nede og rull fram bøndene på kongefløyen.", break: "f4–f5 (eller e6) for å gjøre flertallet til en fribonde.", watch: "Ikke la løperne til svart våkne med ...Bf5 eller ...Bg4. Blir de aktive, begynner løperparet å bite." }, children: [] }
                                     ] }
                                   ] }
                                 ] }
@@ -192,10 +192,10 @@ window.REPERTOIRE = {
                     /* 4...d5?! — a Berlin sideline that just drops the e5-pawn. Take it; with
                        Black's king in the centre you stay up a clean pawn with the bishop pair
                        (engine: White ≈ +2.7). Played by real opponents in your games. */
-                    { san: "d5", name: "Suboptimal: 4...d5", children: [
-                      { san: "Nxe5", idea: "Grab the pawn — ...d5 hangs e5, the knight is strong in Black's half and the c6-knight is loose.", children: [
+                    { san: "d5", name: "Straff 4...d5", children: [
+                      { san: "Nxe5", idea: "Ta bonden. Etter ...d5 er springeren på c6 bundet, så e5 står udekket, og springeren din står sterkt på svarts halvdel.", children: [
                         { san: "Bd7", children: [
-                          { san: "Nxd7", idea: "Take the bishop too — Black recaptures, but you've won a clean pawn with the bishop pair and a big lead in development. (Stockfish: about +2.7.)", evalCp: 269, children: [] }
+                          { san: "Nxd7", idea: "Ta løperen også. Svart slår tilbake, men du har vunnet en ren bonde, har løperparet og ligger foran i utvikling. (Stockfish: ca. +2,7.)", evalCp: 269, children: [] }
                         ] }
                       ] }
                     ] }
@@ -203,14 +203,14 @@ window.REPERTOIRE = {
                 ] },
 
                 /* ============== Classical (Cordel) Defence: 3...Bc5 ============== */
-                { san: "Bc5", name: "Classical Defence", children: [
-                  { san: "c3", idea: "Prepare d4 to hit the bishop and seize the center.", children: [
+                { san: "Bc5", name: "Klassisk forsvar", children: [
+                  { san: "c3", idea: "Gjør klart for d4, som angriper løperen og tar sentrum.", children: [
                     { san: "Nf6", children: [
-                      { san: "O-O", idea: "Tuck the king away before opening the position.", children: [
+                      { san: "O-O", idea: "Få kongen i sikkerhet før stillingen åpnes.", children: [
                         { san: "O-O", children: [
-                          { san: "d4", idea: "Strike the center and kick the c5-bishop.", children: [
+                          { san: "d4", idea: "Slå til i sentrum og jag løperen på c5.", children: [
                             { san: "Bb6", children: [
-                              { san: "Re1", idea: "Overprotect e4 and load up the e-file.", plan: { structure: "Classical Ruy: you've built the c3/d4 centre; Black's bishop sits on b6.", play: "Develop Nbd2 and Bc2, keep the strong centre and pressure e5 down the e-file; reroute Nf1–g3 toward the kingside.", break: "d5 to grab space, or hold d4 and pile on e5.", watch: "The b6-bishop eyes f2 — beware ...Ng4 tactics before you've consolidated." }, children: [] }
+                              { san: "Re1", idea: "Gi e4 ekstra dekning og samle kraft på e-linjen.", plan: { structure: "Klassisk spansk: du har bygget sentrum med c3 og d4. Svarts løper står på b6.", play: "Utvikle Nbd2 og Bc2, behold det sterke sentrumet og press e5 langs e-linjen. Flytt så springeren Nf1–g3 mot kongefløyen.", break: "d5 for å ta plass, eller hold d4 og press på e5.", watch: "Løperen på b6 ser mot f2. Se opp for taktikk med ...Ng4 før du har samlet deg." }, children: [] }
                             ] }
                           ] }
                         ] }
@@ -220,14 +220,14 @@ window.REPERTOIRE = {
                 ] },
 
                 /* ============== Steinitz Defence: 3...d6 ============== */
-                { san: "d6", name: "Steinitz Defence", children: [
-                  { san: "d4", idea: "Challenge the center immediately — Black's setup is passive.", children: [
+                { san: "d6", name: "Steinitz-forsvaret", children: [
+                  { san: "d4", idea: "Utfordre sentrum med en gang. Svarts oppsett er passivt.", children: [
                     { san: "Bd7", children: [
-                      { san: "Nc3", idea: "Develop and keep the strong d4/e4 pawn duo.", children: [
+                      { san: "Nc3", idea: "Utvikle og behold de sterke bøndene på d4 og e4.", children: [
                         { san: "Nf6", children: [
-                          { san: "O-O", idea: "Castle before resolving the central tension.", children: [
+                          { san: "O-O", idea: "Roker før du avklarer spenningen i sentrum.", children: [
                             { san: "Be7", children: [
-                              { san: "Re1", idea: "Pile onto the e-file; ideas of Bxc6 and d5 loom.", plan: { structure: "Steinitz Ruy: you have more space; Black is solid but cramped.", play: "Stack the e-file, develop Bf1–c2 toward the kingside, and look for Bxc6 then Nd5 to seize the light squares.", break: "d5, clamping Black and gaining lasting space.", watch: "Don't allow a comfortable ...exd4 freeing trade — keep the central tension on your terms." }, children: [] }
+                              { san: "Re1", idea: "Samle kraft på e-linjen. Ideer med Bxc6 og d5 ligger i luften.", plan: { structure: "Steinitz: du har mer plass. Svart står solid, men trangt.", play: "Bruk e-linjen, trekk løperen til f1 eller bytt med Bxc6, og se etter Nd5 for å ta kontroll over sentrum.", break: "d5, som klemmer svart og gir deg varig plass.", watch: "Ikke gi svart et behagelig, frigjørende bytte med ...exd4. Behold spenningen i sentrum på dine premisser." }, children: [] }
                             ] }
                           ] }
                         ] }
@@ -241,12 +241,12 @@ window.REPERTOIRE = {
                 /* 3...f6?! — the classic club move "over-defending e5". It blocks the g8-knight's
                    best square, weakens the king and the a2–g8 diagonal, and develops nothing
                    (engine: White ≈ +1.0) */
-                { san: "f6", name: "Suboptimal: 3...f6", children: [
-                  { san: "d4", idea: "Punish the passive ...f6 by hitting the centre at once — Black has spent a move weakening his own king instead of developing.", children: [
+                { san: "f6", name: "Straff 3...f6", children: [
+                  { san: "d4", idea: "Straff det passive ...f6 ved å slå til i sentrum med en gang. Svart har brukt et trekk på å svekke sin egen konge i stedet for å utvikle.", children: [
                     { san: "exd4", children: [
-                      { san: "Nxd4", idea: "Recapture and centralise; with ...f6 played, Black's position is loose and behind.", children: [
+                      { san: "Nxd4", idea: "Slå tilbake og sentraliser. Etter ...f6 er svarts stilling løs, og svart ligger etter i utvikling.", children: [
                         { san: "Nxd4", children: [
-                          { san: "Qxd4", idea: "Your queen dominates the centre and can't be chased, Black is undeveloped and his king is airy after ...f6. A clear, comfortable edge. (Stockfish: about +1.0.)", evalCp: 105, children: [] }
+                          { san: "Qxd4", idea: "Dronningen din dominerer sentrum og er ikke lett å jage. Svart er uutviklet, og kongen står luftig etter ...f6. En klar og behagelig fordel. (Stockfish: ca. +1,0.)", evalCp: 105, children: [] }
                         ] }
                       ] }
                     ] }
@@ -257,12 +257,12 @@ window.REPERTOIRE = {
                    drops the e5-pawn; with the c6-knight loose and the king stuck in the
                    middle, White rounds up the material with a big lead (engine: White ≈ +2.0).
                    Real opponents played this in your games. */
-                { san: "d5", name: "Suboptimal: 3...d5", children: [
-                  { san: "Nxe5", idea: "Just take it — ...d5 hangs the e5-pawn, and the knight lands powerfully in Black's half while the c6-knight is loose.", children: [
+                { san: "d5", name: "Straff 3...d5", children: [
+                  { san: "Nxe5", idea: "Bare ta den. Etter ...d5 er springeren på c6 bundet, så e5 står udekket, og springeren din lander sterkt på svarts halvdel.", children: [
                     { san: "Qd6", children: [
-                      { san: "d4", idea: "Support the strong e5-knight with the pawn instead of retreating; you keep the centre and a big lead in development.", children: [
+                      { san: "d4", idea: "Støtt den sterke springeren på e5 med bonden i stedet for å trekke den. Du beholder sentrum og ligger foran i utvikling.", children: [
                         { san: "dxe4", children: [
-                          { san: "Nc3", idea: "Develop and round up the loose e4-pawn next with Nxe4 — a dominant knight on e5, a big development lead, and Black's queen and king both exposed. (Stockfish: about +2.0.)", evalCp: 197, children: [] }
+                          { san: "Nc3", idea: "Utvikle, og hent den løse bonden på e4 med Nxe4 neste gang. Du har en sterk springer på e5, og svarts dronning og konge står utsatt. (Stockfish: ca. +2,0.)", evalCp: 197, children: [] }
                         ] }
                       ] }
                     ] }
@@ -279,32 +279,32 @@ window.REPERTOIRE = {
 
   accelerated_dragon: {
     id: "accelerated_dragon",
-    name: "Accelerated Dragon",
+    name: "Akselerert drage",
     userColor: "b",
     startFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     tree: [
       { san: "e4", children: [
-        { san: "c5", idea: "The Sicilian — unbalance the game and play for a win as Black.", children: [
+        { san: "c5", idea: "Siciliansk. Skap ubalanse og spill for seier med svart.", children: [
           { san: "Nf3", children: [
-            { san: "Nc6", idea: "Develop and hit d4; the accelerated move order keeps the ...d5 break in reserve.", children: [
+            { san: "Nc6", idea: "Utvikle og press d4. Denne trekkrekkefølgen holder bruddet ...d5 i reserve.", children: [
               { san: "d4", children: [
-                { san: "cxd4", idea: "Open the c-file for your counterplay.", children: [
+                { san: "cxd4", idea: "Åpne c-linjen for motspillet ditt.", children: [
                   { san: "Nxd4", children: [
-                    { san: "g6", idea: "The Accelerated Dragon — fianchetto fast and aim to free the game with ...d5 in one move.", children: [
+                    { san: "g6", idea: "Akselerert drage: gjør klart for løperen på g7 raskt, og sikt på å frigjøre deg med ...d5 i ett trekk.", children: [
 
                       /* ===== Maróczy Bind (PRIORITY line): 5.c4 ===== */
-                      { san: "c4", name: "Maróczy Bind", children: [
-                        { san: "Nf6", idea: "Hit e4 and provoke Nc3; in the Bind you'll trade a knight to ease the cramp.", children: [
+                      { san: "c4", name: "Maróczy-bindingen", children: [
+                        { san: "Nf6", idea: "Angrip e4 og fremprovoser Nc3. Mot Maróczy bytter du et par springere for å få bedre plass.", children: [
                           { san: "Nc3", children: [
-                            { san: "d6", idea: "Cover c5/e5 and prepare ...Nxd4 with the ...Be6/...Qa5 plan.", children: [
+                            { san: "d6", idea: "Dekk c5 og e5, og gjør klart for ...Nxd4 med planen ...Be6 og ...Qa5.", children: [
                               { san: "Be2", children: [
-                                { san: "Nxd4", idea: "Trade a pair of knights — the standard way to relieve the cramped Maróczy.", children: [
+                                { san: "Nxd4", idea: "Bytt et par springere. Det er standardmåten å få luft på mot Maróczy.", children: [
                                   { san: "Qxd4", children: [
-                                    { san: "Bg7", idea: "Complete the fianchetto; your f6-knight blocks the long diagonal, so the queen can't be hit yet.", children: [
+                                    { san: "Bg7", idea: "Sett løperen på den lange diagonalen. Springeren på f6 stenger, så dronningen kan ikke angripes ennå.", children: [
                                       { san: "Be3", children: [
-                                        { san: "O-O", idea: "Castle, then aim for ...Be6 and pressure against the bind.", children: [
+                                        { san: "O-O", idea: "Roker, og sikt deretter på ...Be6 og press mot bindingen.", children: [
                                           { san: "Qd2", children: [
-                                            { san: "Be6", idea: "Eye c4; next ...Qa5 and ...Rfc8 pressure the bind, aiming for ...b5 or ...Nd7–c5.", plan: { structure: "Maróczy Bind: White's c4+e4 cramp you; you've traded a knight to ease it, and the bishop pair is your long-term trump.", play: "Pressure the bind with ...Qa5 and ...Rfc8 on c4/c3, then break with ...a6 and ...b5, or reroute ...Nd7–c5. Trade pieces to relieve the cramp.", break: "...b5 (after ...a6/...Rfc8), or ...d5 if White ever loosens.", watch: "Don't sit passively — with no break the bind just squeezes you; keep White busy defending c4." }, children: [] }
+                                            { san: "Be6", idea: "Sikt på c4. Neste er ...Qa5 og ...Rfc8, som legger press før ...b5 eller ...Nd7–c5.", plan: { structure: "Maróczy: hvits bønder på c4 og e4 tar plassen din. Du har byttet en springer for å få luft, og løperen på g7 er trumfen din på sikt.", play: "Press c4 og c3 med ...Qa5 og ...Rfc8. Bryt så med ...a6 og ...b5, eller flytt springeren ...Nd7–c5. Bytt brikker for å få luft.", break: "...b5 (etter ...a6 og ...Rfc8), eller ...d5 hvis hvit slipper taket.", watch: "Ikke bli passiv. Uten et bondebrudd blir du bare klemt. Hold hvit opptatt med å dekke c4." }, children: [] }
                                           ] }
                                         ] }
                                       ] }
@@ -318,16 +318,16 @@ window.REPERTOIRE = {
                       ] },
 
                       /* ===== Open, no bind: 5.Nc3 ===== */
-                      { san: "Nc3", name: "Open, 5.Nc3", children: [
-                        { san: "Bg7", idea: "Fianchetto; with no c4 clamp you can later strike with ...d5.", children: [
+                      { san: "Nc3", name: "Åpen med 5.Nc3", children: [
+                        { san: "Bg7", idea: "Løperen på den lange diagonalen. Uten bonden på c4 kan du senere slå til med ...d5.", children: [
                           { san: "Be3", children: [
-                            { san: "Nf6", idea: "Develop and hit e4, making White commit.", children: [
+                            { san: "Nf6", idea: "Utvikle og angrip e4, så hvit må bestemme seg.", children: [
                               { san: "Bc4", children: [
-                                { san: "Qa5", idea: "Pressure c3 and discourage White's Qd2/O-O-O attack — the key accelerated finesse.", children: [
+                                { san: "Qa5", idea: "Press c3 og gjør hvits angrep med Qd2 og 0-0-0 vanskeligere. Den viktigste finessen i den akselererte dragen.", children: [
                                   { san: "O-O", children: [
-                                    { san: "O-O", idea: "Castle; with White committed to short castling, there's no pawn storm to fear.", children: [
+                                    { san: "O-O", idea: "Roker. Når hvit har rokert kort, er det ingen bondestorm å frykte.", children: [
                                       { san: "Bb3", children: [
-                                        { san: "d6", idea: "Solidify, then play ...Bd7, ...Rfc8 and ...a6/...b5 for queenside play.", plan: { structure: "Open Dragon, no bind: both sides castled short, so there's no opposite-side pawn storm to fear.", play: "Play ...Bd7, ...Rfc8 and ...a6/...b5 for a queenside attack; your g7-bishop and the c-file are the weapons (...Qa5 already curbs White's Qd2/0-0-0).", break: "...b5–b4 against the white king, or ...d5 if White's centre loosens.", watch: "Watch White's Nd5 jumps and Bxf6 trying to trade your defender — recapture sensibly and keep the g7-bishop." }, children: [] }
+                                        { san: "d6", idea: "Gjør stillingen solid. Spill så ...Bd7, ...Rfc8 og ...a6 med ...b5 på dronningfløyen.", plan: { structure: "Åpen drage uten binding: begge har rokert kort, så det er ingen bondestorm å frykte.", play: "Spill ...Bd7, ...Rfc8 og ...a6 med ...b5 for angrep på dronningfløyen. Løperen på g7 og c-linjen er våpnene dine.", break: "...b5–b4 mot springeren på c3, eller ...d5 hvis hvits sentrum løsner.", watch: "Pass på når hvit hopper til d5 eller bytter på f6 for å fjerne forsvareren din. Behold løperen på g7." }, children: [] }
                                       ] }
                                     ] }
                                   ] }
@@ -339,12 +339,12 @@ window.REPERTOIRE = {
                       ] },
 
                       /* ===== Exchange: 5.Nxc6 ===== */
-                      { san: "Nxc6", name: "Exchange, 5.Nxc6", children: [
-                        { san: "bxc6", idea: "Recapture toward the center; you get the bishop pair and a broad pawn front.", children: [
+                      { san: "Nxc6", name: "Avbytte med 5.Nxc6", children: [
+                        { san: "bxc6", idea: "Slå tilbake mot sentrum. Du får åpen b-linje og en bred bondefront.", children: [
                           { san: "Bd3", children: [
-                            { san: "Bg7", idea: "Fianchetto onto the long diagonal; ...d5 and ...O-O give easy, active play.", children: [
+                            { san: "Bg7", idea: "Løperen på den lange diagonalen. Med ...d5 og ...0-0 får du lett og aktivt spill.", children: [
                               { san: "O-O", children: [
-                                { san: "Nf6", idea: "Develop and prepare ...O-O and the freeing ...d5 break.", plan: { structure: "Exchange Dragon: you have the bishop pair and a broad pawn front; White hopes your doubled c-pawns tell.", play: "Castle, then play ...d5 to free the centre and open lines for the bishops; ...Qc7/...Rb8 leans on b2 and the queenside.", break: "...d5 — the freeing break that activates your bishops and centre.", watch: "Get ...d5 in before White clamps with c4/Nc3; the bishop pair needs open lines." }, children: [] }
+                                { san: "Nf6", idea: "Utvikle, og gjør klart for ...0-0 og det frigjørende bruddet ...d5.", plan: { structure: "Avbyttedrage: du har åpen b-linje og en bred bondefront. Hvit håper at a-bonden din blir svak.", play: "Roker, og spill ...d5 for å frigjøre sentrum og åpne linjer for løperne. ...Qc7 og ...Rb8 legger press på b2.", break: "...d5, det frigjørende bruddet som vekker løperne og sentrum.", watch: "Få inn ...d5 før hvit låser med c4 og Nc3. Løperne dine trenger åpne linjer." }, children: [] }
                               ] }
                             ] }
                           ] },
@@ -352,10 +352,10 @@ window.REPERTOIRE = {
                           /* ====== Suboptimal try — engine-verified natural mistake to punish ====== */
                           /* 6.e5?! — a premature space-grab. With no Black knight on f6 to chase, the
                              pawn just overextends and hangs to a check (engine: Black ≈ +1.4) */
-                          { san: "e5", name: "Suboptimal: 6.e5", children: [
-                            { san: "Qa5+", idea: "Before developing, check! ...Qa5+ hits the loose e5-pawn along the 5th rank and forces White to block the check.", children: [
+                          { san: "e5", name: "Straff 6.e5", children: [
+                            { san: "Qa5+", idea: "Sjakk før du utvikler! ...Qa5+ angriper den løse bonden på e5 langs femte rad og tvinger hvit til å dekke sjakken.", children: [
                               { san: "Nd2", children: [
-                                { san: "Qxe5+", idea: "Take the overextended pawn with check — a clean extra pawn, the bishop pair and a free game while White is undeveloped. (Stockfish: about +1.4.)", evalCp: 145, children: [] }
+                                { san: "Qxe5+", idea: "Ta den fremrykkede bonden med sjakk. Du har en ren merbonde og fritt spill mens hvit er uutviklet. (Stockfish: ca. +1,4.)", evalCp: 145, children: [] }
                               ] }
                             ] }
                           ] }
@@ -365,12 +365,12 @@ window.REPERTOIRE = {
                       /* ===== Open, 5.Be3 (transposes to the 5.Nc3 main line) ===== */
                       /* 40% of your Dragon opponents play 5.Be3; it usually just transposes.
                          Engine-built past your own games via Stockfish (≈ a normal Dragon). */
-                      { san: "Be3", name: "Open, 5.Be3", children: [
-                        { san: "Nf6", idea: "Develop and hit e4, making White commit — this usually transposes straight into the 5.Nc3 main lines.", children: [
+                      { san: "Be3", name: "Åpen med 5.Be3", children: [
+                        { san: "Nf6", idea: "Utvikle og angrip e4, så hvit må bestemme seg. Det går som regel rett over i hovedvariantene med 5.Nc3.", children: [
                           { san: "Nc3", children: [
-                            { san: "Bg7", idea: "Complete the fianchetto; you've transposed into the main Open Dragon.", children: [
+                            { san: "Bg7", idea: "Sett løperen på den lange diagonalen. Du er nå i hovedvarianten av åpen drage.", children: [
                               { san: "Bc4", children: [
-                                { san: "Qa5", idea: "Pressure c3 and discourage White's Qd2/0-0-0 attack — the key accelerated finesse.", plan: { structure: "Open Dragon, no bind (via 5.Be3): both sides head for short castling, so there's no opposite-side pawn storm to fear.", play: "Castle, then ...d6, ...Bd7, ...Rfc8 and ...a6/...b5 for a queenside attack; your g7-bishop and the c-file are the weapons (...Qa5 already curbs White's Qd2/0-0-0).", break: "...b5-b4 against the white king, or ...d5 if White's centre loosens.", watch: "Watch White's Nd5 jumps and Bxf6 trying to trade your defender — recapture sensibly and keep the g7-bishop." }, children: [] }
+                                { san: "Qa5", idea: "Press c3 og gjør hvits angrep med Qd2 og 0-0-0 vanskeligere. Den viktigste finessen i den akselererte dragen.", plan: { structure: "Åpen drage uten binding (via 5.Be3): begge går mot kort rokade, så det er ingen bondestorm å frykte.", play: "Roker, og spill så ...d6, ...Bd7, ...Rfc8 og ...a6 med ...b5 for angrep på dronningfløyen. Løperen på g7 og c-linjen er våpnene dine.", break: "...b5–b4 mot springeren på c3, eller ...d5 hvis hvits sentrum løsner.", watch: "Pass på når hvit hopper til d5 eller bytter på f6 for å fjerne forsvareren din. Behold løperen på g7." }, children: [] }
                               ] }
                             ] }
                           ] }
@@ -390,30 +390,30 @@ window.REPERTOIRE = {
 
   kings_indian: {
     id: "kings_indian",
-    name: "King's Indian Defense",
+    name: "Kongeindisk",
     userColor: "b",
     startFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     tree: [
       { san: "d4", children: [
-        { san: "Nf6", idea: "Control e4 and stay flexible — the King's Indian invites White to overextend.", children: [
+        { san: "Nf6", idea: "Kontroller e4 og vær fleksibel. Kongeindisk frister hvit til å strekke seg for langt.", children: [
           { san: "c4", children: [
-            { san: "g6", idea: "Prepare the fianchetto; the g7-bishop will pressure White's center from afar.", children: [
+            { san: "g6", idea: "Gjør plass til løperen på g7. Den skal presse hvits sentrum på avstand.", children: [
 
               /* ===== 3.Nc3: the e4 systems ===== */
               { san: "Nc3", children: [
-                { san: "Bg7", idea: "Fianchetto the bishop; you'll castle and then break with ...e5 or ...c5.", children: [
+                { san: "Bg7", idea: "Løperen på plass. Du rokerer, og bryter så med ...e5 eller ...c5.", children: [
                   { san: "e4", children: [
-                    { san: "d6", idea: "Restrain e5 and prepare ...O-O and ...e5 — the classic KID structure.", children: [
+                    { san: "d6", idea: "Hold igjen e5 og gjør klart for ...0-0 og ...e5, det klassiske kongeindiske oppsettet.", children: [
 
                       /* Classical: 5.Nf3 */
-                      { san: "Nf3", name: "Classical", children: [
-                        { san: "O-O", idea: "Castle first, then challenge the center with ...e5.", children: [
+                      { san: "Nf3", name: "Klassisk", children: [
+                        { san: "O-O", idea: "Roker først, og utfordre så sentrum med ...e5.", children: [
                           { san: "Be2", children: [
-                            { san: "e5", idea: "The thematic break; if White closes with d5 you get a kingside attack.", children: [
+                            { san: "e5", idea: "Det typiske bruddet. Lukker hvit med d5, får du angrep på kongefløyen.", children: [
                               { san: "O-O", children: [
-                                { san: "Nc6", idea: "Pile on d4 to provoke d5, so the knight reroutes for the ...f5 push.", children: [
+                                { san: "Nc6", idea: "Legg press på d4 for å fremprovosere d5. Da flytter springeren seg og støtter ...f5.", children: [
                                   { san: "d5", children: [
-                                    { san: "Ne7", idea: "Reroute the knight; next ...Ne8/...Nd7 and ...f5 storm the kingside.", plan: { structure: "Classical KID, closed centre: White attacks on the queenside, you attack on the kingside — it's a race.", play: "Reroute ...Ne8 (or ...Nd7) and play ...f5, then ...f4 and ...g5–g4 storming the king; swing a rook via ...Rf6–g6/h6 if needed.", break: "...f5 — the thematic break that opens your kingside attack.", watch: "You must out-race White's c4–c5 queenside play — keep attacking, don't drift into passive defence." }, children: [] }
+                                    { san: "Ne7", idea: "Flytt springeren. Neste er ...Ne8 eller ...Nd7, og så storm på kongefløyen med ...f5.", plan: { structure: "Klassisk kongeindisk med lukket sentrum: hvit angriper på dronningfløyen, du på kongefløyen. Det er et kappløp.", play: "Flytt springeren med ...Ne8 eller ...Nd7 og spill ...f5. Så kommer ...f4 og ...g5–g4 mot kongen. Sving tårnet over via f6 ved behov.", break: "...f5, det typiske bruddet som åpner angrepet ditt på kongefløyen.", watch: "Du må være raskere enn hvits c4–c5 på dronningfløyen. Fortsett å angripe, og ikke gli over i passivt forsvar." }, children: [] }
                                   ] }
                                 ] }
                               ] }
@@ -423,14 +423,14 @@ window.REPERTOIRE = {
                       ] },
 
                       /* Sämisch: 5.f3 */
-                      { san: "f3", name: "Sämisch Variation", children: [
-                        { san: "O-O", idea: "Castle into the Sämisch; meet the big center with ...e5 or ...c5.", children: [
+                      { san: "f3", name: "Sämisch-varianten", children: [
+                        { san: "O-O", idea: "Roker, og møt det store sentrumet med ...e5 eller ...c5.", children: [
                           { san: "Be3", children: [
-                            { san: "e5", idea: "Strike at once — the slow f3 lets you contest the center immediately.", children: [
+                            { san: "e5", idea: "Slå til med en gang. Det langsomme f3 lar deg utfordre sentrum nå.", children: [
                               { san: "Nge2", children: [
-                                { san: "c6", idea: "Prepare ...Nbd7 and ...a6/...b5 for queenside play, or ...exd4 and ...d5.", children: [
+                                { san: "c6", idea: "Gjør klart for ...Nbd7 og ...a6 med ...b5 på dronningfløyen, eller ...exd4 og ...d5.", children: [
                                   { san: "Qd2", children: [
-                                    { san: "Nbd7", idea: "Develop flexibly and aim for ...a6 and ...b5 to open the queenside.", plan: { structure: "Sämisch KID: White's slow f3 setup (often 0-0-0) gives you time to choose your front.", play: "Aim for ...a6 and ...b5 to open the queenside against White's king, or ...exd4 then ...d5 to hit the centre; ...c6 supports both.", break: "...b5 on the queenside, or ...d5 in the centre — choose by where White castles.", watch: "If White castles long, race with ...b5/...a5–a4; if short, don't hand him a free kingside pawn storm." }, children: [] }
+                                    { san: "Nbd7", idea: "Utvikle fleksibelt, og sikt på ...a6 og ...b5 for å åpne dronningfløyen.", plan: { structure: "Sämisch: hvits langsomme oppsett med f3, ofte med 0-0-0, gir deg tid til å velge hvor du vil slå til.", play: "Sikt på ...a6 og ...b5 for å åpne dronningfløyen mot hvits konge, eller ...exd4 og så ...d5 mot sentrum. ...c6 støtter begge deler.", break: "...b5 på dronningfløyen eller ...d5 i sentrum. Velg ut fra hvor hvit rokerer.", watch: "Rokerer hvit langt, løper du om kapp med ...b5 og ...a5–a4. Rokerer hvit kort, må du ikke gi bort en gratis bondestorm på kongefløyen." }, children: [] }
                                   ] }
                                 ] }
                               ] }
@@ -440,16 +440,16 @@ window.REPERTOIRE = {
                       ] },
 
                       /* Four Pawns Attack: 5.f4 */
-                      { san: "f4", name: "Four Pawns Attack", children: [
-                        { san: "O-O", idea: "Castle, then hit the broad center before it becomes a steamroller.", children: [
+                      { san: "f4", name: "Firebondeangrepet", children: [
+                        { san: "O-O", idea: "Roker, og slå så mot det brede sentrumet før det begynner å rulle.", children: [
                           { san: "Nf3", children: [
-                            { san: "c5", idea: "The key strike — challenge d4 at once instead of letting White expand.", children: [
+                            { san: "c5", idea: "Nøkkeltrekket. Utfordre d4 med en gang i stedet for å la hvit utvide.", children: [
                               { san: "d5", children: [
-                                { san: "e6", idea: "Undermine the d5-spearhead and open lines while White is uncastled.", children: [
+                                { san: "e6", idea: "Undergrav bonden på d5 og åpne linjer mens hvit ikke har rokert.", children: [
                                   { san: "Be2", children: [
-                                    { san: "exd5", idea: "Crack open the center; White's wide pawn front becomes a target.", children: [
+                                    { san: "exd5", idea: "Åpne sentrum. Hvits brede bondefront blir et mål.", children: [
                                       { san: "cxd5", children: [
-                                        { san: "Bg4", idea: "Develop with tempo, pin the f3-knight and lean on the overextended center.", plan: { structure: "Four Pawns Attack: White's huge centre is overextended — hit it before it rolls.", play: "Pin with ...Bg4, pile up with ...Re8 and ...Nbd7, and pressure e4/d5; ...Bxf3 weakens the centre so the pawns become targets.", break: "...Re8 and pressure on e4 — turn White's big pawns into weaknesses.", watch: "Don't let White play e5 with tempo and consolidate — keep piling on the centre." }, children: [] }
+                                        { san: "Bg4", idea: "Utvikle og press springeren på f3, som holder det overstrakte sentrumet sammen.", plan: { structure: "Firebondeangrepet: hvits enorme sentrum er strukket for langt. Slå til før det ruller.", play: "Press f3 med ...Bg4, legg på med ...Re8 og ...Nbd7, og angrip e4 og d5. Etter ...Bxf3 mister sentrum en viktig støtte.", break: "...Re8 og press mot e4. Gjør hvits store bønder til svakheter.", watch: "Ikke la hvit få spille e5 med tempo og samle seg. Fortsett å presse sentrum." }, children: [] }
                                       ] }
                                     ] }
                                   ] }
@@ -467,15 +467,15 @@ window.REPERTOIRE = {
 
               /* ===== 3.Nf3: the Fianchetto ===== */
               { san: "Nf3", children: [
-                { san: "Bg7", idea: "Fianchetto; against the quiet setup head for ...d6, ...Nbd7 and ...e5.", children: [
-                  { san: "g3", name: "Fianchetto Variation", children: [
-                    { san: "O-O", idea: "Castle; set up the classic ...d6/...Nbd7/...e5 center break.", children: [
+                { san: "Bg7", idea: "Løperen på plass. Mot det rolige oppsettet går du for ...d6, ...Nbd7 og ...e5.", children: [
+                  { san: "g3", name: "Fianchetto-varianten", children: [
+                    { san: "O-O", idea: "Roker, og bygg det klassiske oppsettet ...d6, ...Nbd7 og ...e5.", children: [
                       { san: "Bg2", children: [
-                        { san: "d6", idea: "Support the coming ...e5 and keep the long diagonal contested.", children: [
+                        { san: "d6", idea: "Støtt det kommende ...e5 og kjemp om den lange diagonalen.", children: [
                           { san: "O-O", children: [
-                            { san: "Nbd7", idea: "Develop toward e5; the knight backs the break and eyes c5/e5.", children: [
+                            { san: "Nbd7", idea: "Utvikle mot e5. Springeren støtter bruddet og ser mot c5 og e5.", children: [
                               { san: "Nc3", children: [
-                                { san: "e5", idea: "The standard break; meet d5 with ...Nc5/...a5, or take on d4 for piece play.", plan: { structure: "Fianchetto KID: a calmer, positional fight — White's g2-bishop eyes your queenside.", play: "Meet d5 with ...Nc5/...a5 for queenside play, or take ...exd4 for active pieces; rooks to e8/c8 and ...c6 to challenge the centre.", break: "...exd4 for open piece play, or ...c6 to undermine d5.", watch: "Be patient — don't throw in ...f5 when the centre is open; the g2-bishop loves open diagonals." }, children: [] }
+                                { san: "e5", idea: "Standardbruddet. Møt d5 med ...Nc5 og ...a5, eller slå på d4 og få aktive brikker.", plan: { structure: "Fianchetto-varianten: en roligere kamp, der hvits løper på g2 ser mot dronningfløyen din.", play: "Møt d5 med ...Nc5 og ...a5 for spill på dronningfløyen, eller slå ...exd4 og få aktive brikker. Senere utfordrer ...c6 sentrum.", break: "...exd4 for åpent brikkespill, eller ...c6 for å undergrave d5.", watch: "Vær tålmodig. Ikke kast inn ...f5 når sentrum er åpent, for løperen på g2 elsker åpne diagonaler." }, children: [] }
                               ] }
                             ] }
                           ] }

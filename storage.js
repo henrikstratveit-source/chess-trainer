@@ -19,6 +19,7 @@
  */
 (function () {
   var KEY = "cpt_progress";   // chess puzzle trainer
+  var BACKUP = "cpt_progress_backup"; // a copy of the first progress this version finds (written once): the way back
   var VERSION = 1;
 
   // The full progress schema. Slots that later steps fill are created up front so
@@ -52,7 +53,11 @@
 
   function load() {
     var stored = null;
-    try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) { stored = null; }
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw && !localStorage.getItem(BACKUP)) localStorage.setItem(BACKUP, raw);
+      stored = JSON.parse(raw);
+    } catch (e) { stored = null; }
     data = (stored && typeof stored === "object") ? fillDefaults(stored) : defaults();
     return data;
   }
